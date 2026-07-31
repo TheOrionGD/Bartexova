@@ -1,0 +1,67 @@
+## Steps to Generate a Signed Release APK in Android Studio
+
+### Step 1 — Open project in Android Studio
+1. Open **Android Studio**
+2. Click **File → Open**
+3. Navigate to and select:
+   ```
+   O:\Team-Connify-APP\barterly\android
+   ```
+4. Wait for Gradle sync to finish
+
+---
+
+### Step 2 — Build → Generate Signed Bundle / APK
+
+1. In the top menu click **Build → Generate Signed Bundle / APK...**
+2. Select **APK** → click **Next**
+
+---
+
+### Step 3 — Create a Keystore (first time only)
+
+Click **"Create new..."** and fill in:
+
+| Field | Value |
+|-------|-------|
+| Key store path | `O:\Team-Connify-APP\barterly\barterny.jks` |
+| Password | *(choose a strong password)* |
+| Key alias | `barterny` |
+| Key password | *(same or different)* |
+| First and Last Name | Your name |
+| Country Code | `IN` |
+
+Click **OK** → then **Next**
+
+---
+
+### Step 4 — Select Release build
+
+| Field | Value |
+|-------|-------|
+| Build Variant | **release** |
+| Signature Versions | ✅ V1 + ✅ V2 (check both) |
+
+Click **Finish**
+
+---
+
+### Step 5 — Find your release APK
+
+After build completes, the signed APK will be at:
+```
+O:\Team-Connify-APP\barterly\android\app\release\app-release.apk
+```
+
+---
+
+> [!IMPORTANT]
+> **Keep your `.jks` keystore file safe!** If you lose it, you can **never** update your app on the Play Store. Add it to `.gitignore` and back it up separately.
+>
+> Add to `.gitignore`:
+> ```
+> *.jks
+> *.keystore
+> ```
+
+Want me to add the keystore to `.gitignore` now?
