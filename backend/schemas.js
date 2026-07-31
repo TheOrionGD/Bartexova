@@ -26,11 +26,17 @@ export const userUpdateSchema = z.object({
 export const tradeProposalSchema = z.object({
   targetUserId: z.string().min(1, 'Target user ID is required'),
   offeredByMe: z.string().min(1, 'Offered skill is required'),
-  requestedFromTarget: z.string().min(1, 'Requested skill is required')
+  requestedFromTarget: z.string().min(1, 'Requested skill is required'),
+  scheduledAt: z.string().optional(),
+  recurring: z.boolean().default(false)
 });
 
 export const tradeStatusSchema = z.object({
   status: z.enum(['proposed', 'accepted', 'completed', 'cancelled'])
+});
+
+export const sessionStatusSchema = z.object({
+  status: z.enum(['scheduled', 'completed', 'no_show_a', 'no_show_b', 'cancelled'])
 });
 
 export const reviewSchema = z.object({

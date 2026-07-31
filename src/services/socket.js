@@ -14,6 +14,17 @@ export function getSocket() {
   return socket;
 }
 
+export function reconnectSocket() {
+  if (socket) {
+    if (!socket.connected) {
+      console.log('[Barterly Socket] Reconnecting socket connection...');
+      socket.connect();
+    }
+  } else {
+    getSocket();
+  }
+}
+
 export function joinTradeRoom(tradeId, userId) {
   const s = getSocket();
   s.emit('join_trade_room', { tradeId, userId });

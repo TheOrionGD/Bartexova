@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useStore } from '../store/useStore';
 import { api } from '../services/api';
 import SkillBadge from '../components/SkillBadge';
-import { User, MapPin, Star, Plus, Trash2, Check, ShieldCheck } from 'lucide-react';
+import { User, MapPin, Star, Plus, Trash2, Check, ShieldCheck, AlertTriangle, Repeat } from 'lucide-react';
 
 const CATEGORIES = ['Music', 'Languages', 'Fitness', 'Tech & Coding', 'Culinary', 'Design', 'Crafts & DIY', 'Gardening', 'Tutoring'];
 
@@ -23,6 +23,10 @@ export default function ProfilePage() {
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    fetchCurrentUser();
+  }, []);
 
   useEffect(() => {
     if (userProfile) {
@@ -83,37 +87,59 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
-      {/* Reputation Card */}
-      <div className="bg-white p-6 rounded-container border-2 border-on-surface shadow-[4px_4px_0px_#1b1b1b] flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-primary text-white font-headline font-extrabold text-2xl flex items-center justify-center border-2 border-on-surface shadow-[2px_2px_0px_#1b1b1b]">
-            {name[0] || 'B'}
-          </div>
-          <div>
-            <h2 className="font-headline font-extrabold text-xl text-on-surface flex items-center gap-2">
-              {name}
-              <span className="text-xs font-label bg-green-100 text-green-800 px-2 py-0.5 rounded border border-green-300 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-green-700" /> Persistent Identity
-              </span>
-            </h2>
-            <p className="text-xs font-body text-secondary flex items-center gap-1 mt-0.5">
-              <MapPin className="w-3.5 h-3.5 text-primary" /> {neighborhood}
-            </p>
+      {/* Denormalized Reputation Stats Card */}
+      <div className="bg-white p-6 rounded-container border-2 border-on-surface shadow-[4px_4px_0px_#1b1b1b] space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-4 border-b pb-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-primary text-white font-headline font-extrabold text-2xl flex items-center justify-center border-2 border-on-surface shadow-[2px_2px_0px_#1b1b1b]">
+              {name[0] || 'B'}
+            </div>
+            <div>
+              <h2 className="font-headline font-extrabold text-xl text-on-surface flex items-center gap-2">
+                {name}
+                <span className="text-xs font-label bg-green-100 text-green-800 px-2 py-0.5 rounded border border-green-300 flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-green-700" /> Persistent Swapper
+                </span>
+              </h2>
+              <p className="text-xs font-body text-secondary flex items-center gap-1 mt-0.5">
+                <MapPin className="w-3.5 h-3.5 text-primary" /> {neighborhood}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="bg-surface-container-low px-3 py-2 rounded-card border border-gray-200 text-center">
-            <span className="block text-[10px] font-label uppercase font-bold text-secondary">Rating</span>
-            <div className="flex items-center gap-1 text-sm font-bold text-amber-900">
-              <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-              {userProfile?.averageRating || '5.0'}
+        {/* 3 Cached Denormalized Aggregate Stats (cheaper MongoDB reads) */}
+        <div>
+          <span className="font-label text-[10px] uppercase font-bold text-secondary tracking-wider block mb-2">
+            Denormalized Swapper Reputation (Cached on MongoDB Document)
+          </span>
+          <div className="grid grid-cols-3 gap-3">
+            {/* Stat 1: Average Rating */}
+            <div className="bg-surface-container-low p-3 rounded-card border border-gray-300 text-center">
+              <span className="block text-[10px] font-label uppercase font-bold text-secondary">Avg Rating</span>
+              <div className="flex items-center justify-center gap-1 text-base font-headline font-extrabold text-amber-900 mt-1">
+                <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
+                {userProfile?.averageRating !== undefined ? userProfile.averageRating : '5.0'}
+              </div>
             </div>
-          </div>
 
-          <div className="bg-surface-container-low px-3 py-2 rounded-card border border-gray-200 text-center">
-            <span className="block text-[10px] font-label uppercase font-bold text-secondary">Trades</span>
-            <span className="text-sm font-bold text-on-surface">{userProfile?.totalTradesCompleted || 0}</span>
+            {/* Stat 2: Completed Trade Count */}
+            <div className="bg-surface-container-low p-3 rounded-card border border-gray-300 text-center">
+              <span className="block text-[10px] font-label uppercase font-bold text-secondary">Completed Trades</span>
+              <div className="flex items-center justify-center gap-1 text-base font-headline font-extrabold text-on-surface mt-1">
+                <Repeat className="w-4 h-4 text-primary" />
+                {userProfile?.completedTradeCount || userProfile?.totalTradesCompleted || 0}
+              </div>
+            </div>
+
+            {/* Stat 3: No-Show Rate (%) */}
+            <div className="bg-surface-container-low p-3 rounded-card border border-gray-300 text-center">
+              <span className="block text-[10px] font-label uppercase font-bold text-secondary">No-Show Rate</span>
+              <div className="flex items-center justify-center gap-1 text-base font-headline font-extrabold text-red-900 mt-1">
+                <AlertTriangle className="w-4 h-4 text-red-600" />
+                {userProfile?.noShowRate !== undefined ? `${userProfile.noShowRate}%` : '0.0%'}
+              </div>
+            </div>
           </div>
         </div>
       </div>

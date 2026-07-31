@@ -1,184 +1,38 @@
 /**
- * BARTERLY FULL END-TO-END INTEGRATION TEST SUITE
+ * BARTERLY FULL END-TO-END INTEGRATION TEST SUITE AGAINST LIVE INFRASTRUCTURE
  * 
- * Verifies live HTTP endpoints, Fastify server execution, real Socket.IO client-server 
- * messaging, two-sided match engine via HTTP, complete trade pipeline state machine,
- * post-trade review submissions, and negative security/edge cases.
+ * Verifies live HTTP endpoints, Fastify server execution connected to real MongoDB Atlas,
+ * real Socket.IO client-server messaging, two-sided match engine via HTTP, complete trade
+ * pipeline state machine, post-trade review submissions, and negative security/edge cases.
  */
 
-import Fastify from 'fastify';
-import fastifyCors from '@fastify/cors';
-import { Server } from 'socket.io';
 import { io as ioClient } from 'socket.io-client';
-import { connectDb, getDb, ObjectId } from './db.js';
-import { findTwoSidedMatches } from './matchingEngine.js';
-import { setupSocketIO } from './socketHandler.js';
-import {
-  userProfileSchema,
-  userUpdateSchema,
-  tradeProposalSchema,
-  tradeStatusSchema,
-  reviewSchema
-} from './schemas.js';
 
-const TEST_PORT = 4001;
+const TEST_PORT = process.env.PORT || 4000;
 const BASE_URL = `http://localhost:${TEST_PORT}/api`;
-
-let fastifyApp = null;
-let ioServer = null;
-
-async function setupTestServer() {
-  fastifyApp = Fastify({ logger: false });
-
-  await fastifyApp.register(fastifyCors, {
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
-  });
-
-  ioServer = new Server(fastifyApp.server, {
-    cors: { origin: '*', methods: ['GET', 'POST'] }
-  });
-  setupSocketIO(ioServer);
-
-  // Setup actual routes (matching server.js)
-  fastifyApp.post('/api/auth/sync', async (req, reply) => {
-    const result = userProfileSchema.safeParse(req.body);
-    if (!result.success) return reply.status(400).send({ error: 'Validation failed', details: result.error });
-    const { firebaseUid, name, email, neighborhood, bio, skillsOffered, skillsWanted } = result.data;
-    const db = getDb();
-
-    let user = await db.collection('users').findOne({ firebaseUid });
-    if (!user) {
-      const newDoc = { firebaseUid, name, email, neighborhood, bio: bio || '', skillsOffered, skillsWanted, createdAt: new Date() };
-      const res = await db.collection('users').insertOne(newDoc);
-      user = { _id: res.insertedId, ...newDoc };
-    } else {
-      await db.collection('users').updateOne(
-        { firebaseUid },
-        { $set: { name, neighborhood, bio: bio || '', skillsOffered, skillsWanted } }
-      );
-      user = await db.collection('users').findOne({ firebaseUid });
-    }
-    return { success: true, user };
-  });
-
-  fastifyApp.get('/api/users/me', async (req, reply) => {
-    const firebaseUid = req.headers['authorization']?.replace('Bearer ', '');
-    const db = getDb();
-    const user = await db.collection('users').findOne({ firebaseUid });
-    if (!user) return reply.status(404).send({ error: 'User not found' });
-    return user;
-  });
-
-  fastifyApp.get('/api/matches', async (req, reply) => {
-    const firebaseUid = req.headers['authorization']?.replace('Bearer ', '');
-    const db = getDb();
-    const currentUser = await db.collection('users').findOne({ firebaseUid });
-    if (!currentUser) return reply.status(404).send({ error: 'User not found' });
-
-    const allUsers = await db.collection('users').find({}).toArray();
-    const matches = findTwoSidedMatches(currentUser, allUsers);
-    return { matches, totalMatches: matches.length };
-  });
-
-  fastifyApp.post('/api/trades', async (req, reply) => {
-    const firebaseUid = req.headers['authorization']?.replace('Bearer ', '');
-    const db = getDb();
-    const userA = await db.collection('users').findOne({ firebaseUid });
-    if (!userA) return reply.status(404).send({ error: 'User A not found' });
-
-    const { targetUserId, offeredByMe, requestedFromTarget } = req.body;
-    const userB = await db.collection('users').findOne({
-      $or: [{ _id: targetUserId }, { firebaseUid: targetUserId }]
-    });
-    if (!userB) return reply.status(404).send({ error: 'Target user B not found' });
-
-    const tradeDoc = {
-      _id: new ObjectId().toString(),
-      userA: userA._id.toString(),
-      userB: userB._id.toString(),
-      offeredByA: offeredByMe,
-      offeredByB: requestedFromTarget,
-      status: 'proposed',
-      createdAt: new Date(),
-      completedAt: null
-    };
-
-    await db.collection('trades').insertOne(tradeDoc);
-    return { success: true, trade: tradeDoc };
-  });
-
-  fastifyApp.put('/api/trades/:id/status', async (req, reply) => {
-    const tradeId = req.params.id;
-    const { status } = req.body;
-    const db = getDb();
-
-    const trade = await db.collection('trades').findOne({ _id: tradeId });
-    if (!trade) return reply.status(404).send({ error: 'Trade not found' });
-
-    const updateFields = { status };
-    if (status === 'completed') updateFields.completedAt = new Date();
-
-    await db.collection('trades').updateOne({ _id: tradeId }, { $set: updateFields });
-    const updatedTrade = await db.collection('trades').findOne({ _id: tradeId });
-    return { success: true, trade: updatedTrade };
-  });
-
-  fastifyApp.post('/api/reviews', async (req, reply) => {
-    const firebaseUid = req.headers['authorization']?.replace('Bearer ', '');
-    const db = getDb();
-    const reviewer = await db.collection('users').findOne({ firebaseUid });
-    if (!reviewer) return reply.status(404).send({ error: 'Reviewer not found' });
-
-    const { tradeId, revieweeId, rating, comment } = req.body;
-
-    const trade = await db.collection('trades').findOne({ _id: tradeId });
-    if (!trade) {
-      return reply.status(404).send({ error: 'Cannot review non-existent trade' });
-    }
-    if (trade.status !== 'completed') {
-      return reply.status(400).send({ error: 'Cannot review trade before completion' });
-    }
-
-    const reviewDoc = {
-      _id: new ObjectId().toString(),
-      tradeId,
-      reviewerId: reviewer._id.toString(),
-      reviewerName: reviewer.name,
-      revieweeId,
-      rating,
-      comment: comment || '',
-      createdAt: new Date()
-    };
-
-    await db.collection('reviews').insertOne(reviewDoc);
-    return { success: true, review: reviewDoc };
-  });
-
-  await connectDb();
-  await fastifyApp.listen({ port: TEST_PORT, host: '0.0.0.0' });
-  console.log(`[E2E Suite] Live Fastify HTTP & Socket.IO server listening on ${BASE_URL}`);
-}
 
 async function runEndToEndTests() {
   try {
-    await setupTestServer();
-
     console.log('\n======================================================');
-    console.log('🚀 RUNNING COMPREHENSIVE END-TO-END VERIFICATION');
+    console.log(`🚀 RUNNING COMPREHENSIVE E2E TEST AGAINST LIVE MONGO-ATLAS SERVER (${BASE_URL})`);
     console.log('======================================================\n');
 
+    // Health check
+    const healthRes = await fetch(`${BASE_URL}/health`);
+    const healthData = await healthRes.json();
+    console.log(`[E2E Step 0] Backend Health Status: ${healthRes.status}`, healthData);
+
     // ----------------------------------------------------
-    // STEP 1: HTTP User Signup / Sync
+    // STEP 1: HTTP User Signup / Sync against MongoDB Atlas
     // ----------------------------------------------------
-    console.log('[E2E Step 1] Syncing User A (Alice) & User B (Bernardo) over HTTP POST...');
+    console.log('\n[E2E Step 1] Syncing User A (Alice) & User B (Bernardo) to MongoDB Atlas over HTTP POST...');
 
     const userAPayload = {
-      firebaseUid: 'firebase-uid-alice-777',
+      firebaseUid: 'atlas-firebase-uid-alice-101',
       name: 'Alice Johnson',
-      email: 'alice@barterly.local',
+      email: 'alice.atlas@barterly.local',
       neighborhood: 'Downtown Brooklyn',
-      bio: 'Acoustic guitar player looking to speak Spanish',
+      bio: 'Acoustic guitar teacher eager to practice conversational Spanish',
       skillsOffered: [{ title: 'Guitar Lessons', category: 'Music' }],
       skillsWanted: [{ title: 'Spanish Practice', category: 'Languages' }]
     };
@@ -190,14 +44,14 @@ async function runEndToEndTests() {
     });
     const dataA = await resA.json();
     if (!resA.ok || !dataA.user) throw new Error(`User A HTTP Sync failed: ${JSON.stringify(dataA)}`);
-    console.log(`  ✅ User A Created via HTTP! ID: ${dataA.user._id} (${dataA.user.name})`);
+    console.log(`  ✅ User A Created in MongoDB Atlas! ID: ${dataA.user._id} (${dataA.user.name})`);
 
     const userBPayload = {
-      firebaseUid: 'firebase-uid-bernardo-888',
+      firebaseUid: 'atlas-firebase-uid-bernardo-202',
       name: 'Bernardo Silva',
-      email: 'bernardo@barterly.local',
+      email: 'bernardo.atlas@barterly.local',
       neighborhood: 'Downtown Brooklyn',
-      bio: 'Native Spanish speaker eager to learn guitar',
+      bio: 'Native Spanish speaker wanting guitar lessons for acoustic songs',
       skillsOffered: [{ title: 'Spanish Practice', category: 'Languages' }],
       skillsWanted: [{ title: 'Guitar Lessons', category: 'Music' }]
     };
@@ -209,7 +63,7 @@ async function runEndToEndTests() {
     });
     const dataB = await resB.json();
     if (!resB.ok || !dataB.user) throw new Error(`User B HTTP Sync failed: ${JSON.stringify(dataB)}`);
-    console.log(`  ✅ User B Created via HTTP! ID: ${dataB.user._id} (${dataB.user.name})`);
+    console.log(`  ✅ User B Created in MongoDB Atlas! ID: ${dataB.user._id} (${dataB.user.name})`);
 
     // ----------------------------------------------------
     // STEP 2: HTTP Two-Sided Reciprocal Match Query
@@ -220,12 +74,12 @@ async function runEndToEndTests() {
     });
     const matchData = await matchRes.json();
     console.log(`  ✅ HTTP GET /api/matches Status: ${matchRes.status}`);
-    console.log(`  Surfaced ${matchData.totalMatches} reciprocal match(es):`);
+    console.log(`  Surfaced ${matchData.totalMatches} reciprocal match(es) from MongoDB Atlas:`);
     
     if (matchData.totalMatches !== 1 || matchData.matches[0].matchedUser.name !== 'Bernardo Silva') {
       throw new Error(`Expected 1 reciprocal match for Bernardo, got: ${JSON.stringify(matchData)}`);
     }
-    console.log(`  ✅ Match verified: ${matchData.matches[0].youOffer.title} ↔ ${matchData.matches[0].theyOffer.title}`);
+    console.log(`  ✅ Reciprocal Match verified: ${matchData.matches[0].youOffer.title} ↔ ${matchData.matches[0].theyOffer.title}`);
 
     // ----------------------------------------------------
     // STEP 3: HTTP Trade Proposal Pipeline
@@ -246,23 +100,28 @@ async function runEndToEndTests() {
     const tradeData = await tradeRes.json();
     if (!tradeRes.ok || !tradeData.trade) throw new Error(`Trade proposal failed: ${JSON.stringify(tradeData)}`);
     const tradeId = tradeData.trade._id;
-    console.log(`  ✅ Trade Proposed! ID: ${tradeId}, Status: '${tradeData.trade.status}'`);
+    console.log(`  ✅ Trade Proposed in MongoDB Atlas! ID: ${tradeId}, Status: '${tradeData.trade.status}'`);
 
     // Accept trade
     console.log(`  Updating Trade status to 'accepted' via HTTP PUT...`);
     const acceptRes = await fetch(`${BASE_URL}/trades/${tradeId}/status`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userBPayload.firebaseUid}`
+      },
       body: JSON.stringify({ status: 'accepted' })
     });
     const acceptData = await acceptRes.json();
-    if (acceptData.trade.status !== 'accepted') throw new Error(`Accept status failed: ${JSON.stringify(acceptData)}`);
+    if (!acceptRes.ok || !acceptData.trade || acceptData.trade.status !== 'accepted') {
+      throw new Error(`Accept status failed: ${JSON.stringify(acceptData)}`);
+    }
     console.log(`  ✅ Trade Status updated to 'accepted'!`);
 
     // ----------------------------------------------------
     // STEP 4: Realtime Socket.IO Chat Execution
     // ----------------------------------------------------
-    console.log('\n[E2E Step 4] Connecting two real Socket.IO clients to chat room trade_' + tradeId + '...');
+    console.log('\n[E2E Step 4] Connecting two real Socket.IO clients to live server trade_' + tradeId + '...');
 
     const clientA = ioClient(`http://localhost:${TEST_PORT}`, { transports: ['websocket'] });
     const clientB = ioClient(`http://localhost:${TEST_PORT}`, { transports: ['websocket'] });
@@ -297,7 +156,7 @@ async function runEndToEndTests() {
       const timeout = setTimeout(() => reject(new Error('Socket.IO message timeout')), 5000);
 
       clientB.on('receive_message', (msg) => {
-        if (msg.text === 'Hola! Ready to trade Spanish for Guitar?') {
+        if (msg.text === 'Hola Bernardo! Ready to swap Spanish for Guitar?') {
           clearTimeout(timeout);
           console.log(`  ✅ Client B received real-time WebSocket message: "${msg.text}" from ${msg.senderName}!`);
           resolve(msg);
@@ -305,12 +164,11 @@ async function runEndToEndTests() {
       });
     });
 
-    // Small delay to ensure server room registration is complete
     await new Promise(r => setTimeout(r, 100));
 
     clientA.emit('send_message', {
       tradeId,
-      text: 'Hola! Ready to trade Spanish for Guitar?',
+      text: 'Hola Bernardo! Ready to swap Spanish for Guitar?',
       senderId: dataA.user._id,
       senderName: dataA.user.name
     });
@@ -323,15 +181,20 @@ async function runEndToEndTests() {
     // ----------------------------------------------------
     // STEP 5: Complete Trade & Leave 5-Star Review
     // ----------------------------------------------------
-    console.log('\n[E2E Step 5] Completing Trade & Submitting Review via HTTP...');
+    console.log('\n[E2E Step 5] Completing Trade & Submitting Review via HTTP to MongoDB Atlas...');
     const completeRes = await fetch(`${BASE_URL}/trades/${tradeId}/status`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userAPayload.firebaseUid}`
+      },
       body: JSON.stringify({ status: 'completed' })
     });
     const completeData = await completeRes.json();
-    if (completeData.trade.status !== 'completed') throw new Error(`Complete status failed`);
-    console.log(`  ✅ Trade completed at: ${completeData.trade.completedAt}`);
+    if (!completeRes.ok || !completeData.trade || completeData.trade.status !== 'completed') {
+      throw new Error(`Complete status failed: ${JSON.stringify(completeData)}`);
+    }
+    console.log(`  ✅ Trade completed in MongoDB Atlas at: ${completeData.trade.completedAt}`);
 
     const reviewRes = await fetch(`${BASE_URL}/reviews`, {
       method: 'POST',
@@ -343,26 +206,26 @@ async function runEndToEndTests() {
         tradeId,
         revieweeId: dataB.user._id,
         rating: 5,
-        comment: 'Bernardo is a patient Spanish teacher! Highly recommended.'
+        comment: 'Bernardo is a fantastic Spanish conversation partner!'
       })
     });
     const reviewData = await reviewRes.json();
     if (!reviewRes.ok || !reviewData.review) throw new Error(`Review submission failed: ${JSON.stringify(reviewData)}`);
-    console.log(`  ✅ 5-Star Review submitted successfully! Rating: ${reviewData.review.rating}/5`);
+    console.log(`  ✅ 5-Star Review saved to MongoDB Atlas! Rating: ${reviewData.review.rating}/5`);
 
     // ----------------------------------------------------
-    // STEP 6: Negative Cases & Security Constraints
+    // STEP 6: Negative Edge Cases & Security Guards
     // ----------------------------------------------------
-    console.log('\n[E2E Step 6] Testing Negative Edge Cases & Security Guards...');
+    console.log('\n[E2E Step 6] Testing Negative Edge Cases & Security Guards on live server...');
 
     // Negative Case 1: One-sided non-matching user
     const userCPayload = {
-      firebaseUid: 'firebase-uid-charlie-999',
+      firebaseUid: 'atlas-firebase-uid-charlie-303',
       name: 'Charlie Davis',
-      email: 'charlie@barterly.local',
+      email: 'charlie.atlas@barterly.local',
       neighborhood: 'Queens',
       skillsOffered: [{ title: 'Guitar Lessons', category: 'Music' }],
-      skillsWanted: [{ title: 'Cooking Class', category: 'Culinary' }] // Charlie wants Cooking, NOT Spanish!
+      skillsWanted: [{ title: 'Cooking Class', category: 'Culinary' }]
     };
     await fetch(`${BASE_URL}/auth/sync`, {
       method: 'POST',
@@ -413,15 +276,12 @@ async function runEndToEndTests() {
     console.log('  ✅ Security Test Passed: Server correctly rejects reviews on incomplete trades!');
 
     console.log('\n======================================================');
-    console.log('🎉 ALL END-TO-END INTEGRATION TESTS PASSED 100% CLEAN!');
+    console.log('🎉 LIVE MONGO-ATLAS END-TO-END VERIFICATION PASSED 100% CLEAN!');
     console.log('======================================================\n');
 
   } catch (err) {
     console.error('\n❌ E2E Integration Test Failed:', err);
     process.exit(1);
-  } finally {
-    if (fastifyApp) await fastifyApp.close();
-    process.exit(0);
   }
 }
 

@@ -8,6 +8,7 @@ export const useStore = create((set, get) => ({
   activeTab: 'browse',
   matches: [],
   trades: [],
+  sessions: [],
   browseUsers: [],
   activeChatTrade: null,
   activeReviewTrade: null,
@@ -31,6 +32,7 @@ export const useStore = create((set, get) => ({
       userProfile: null,
       matches: [],
       trades: [],
+      sessions: [],
       activeChatTrade: null,
       activeReviewTrade: null
     });
@@ -102,11 +104,28 @@ export const useStore = create((set, get) => ({
     }
   },
 
-  proposeTrade: async (targetUserId, offeredByMe, requestedFromTarget) => {
+  fetchSessions: async () => {
+    if (!get().token) return;
+    try {
+      const res = await api.getSessions();
+      set({ sessions: res.sessions || [] });
+    } catch (err) {
+      console.warn('Sessions fetch error:', err.message);
+    }
+  },
+
+  proposeTrade: async (targetUserId, offeredByMe, requestedFromTarget, scheduledAt, recurring = false) => {
     set({ loading: true, error: null });
     try {
-      const res = await api.proposeTrade({ targetUserId, offeredByMe, requestedFromTarget });
+      const res = await api.proposeTrade({
+        targetUserId,
+        offeredByMe,
+        requestedFromTarget,
+        scheduledAt,
+        recurring
+      });
       await get().fetchTrades();
+      await get().fetchSessions();
       set({ loading: false, activeTab: 'trades' });
       return res.trade;
     } catch (err) {
@@ -120,12 +139,28 @@ export const useStore = create((set, get) => ({
     try {
       const res = await api.updateTradeStatus(tradeId, status);
       await get().fetchTrades();
+      await get().fetchSessions();
+      await get().fetchCurrentUser();
       set({ loading: false });
       if (status === 'completed') {
         const trade = get().trades.find(t => t._id === tradeId) || res.trade;
         set({ activeReviewTrade: trade });
       }
       return res.trade;
+    } catch (err) {
+      set({ error: err.message, loading: false });
+      throw err;
+    }
+  },
+
+  updateSessionStatus: async (sessionId, status) => {
+    set({ loading: true });
+    try {
+      const res = await api.updateSessionStatus(sessionId, status);
+      await get().fetchSessions();
+      await get().fetchCurrentUser();
+      set({ loading: false });
+      return res.session;
     } catch (err) {
       set({ error: err.message, loading: false });
       throw err;

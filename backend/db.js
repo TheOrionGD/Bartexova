@@ -1,10 +1,11 @@
 import { MongoClient, ObjectId } from 'mongodb';
+import dotenv from 'dotenv';
+import path from 'path';
+import fs from 'fs';
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/barterly';
-const DB_NAME = process.env.DB_NAME || 'barterly';
-
-let client = null;
-let dbInstance = null;
+// Load .env at top of db module
+const envPath = fs.existsSync('backend/.env') ? 'backend/.env' : '.env';
+dotenv.config({ path: envPath });
 
 // In-Memory Fallback Store for fast zero-config standalone execution & tests
 class MemoryCollection {
@@ -96,12 +97,18 @@ class MemoryDb {
 }
 
 const memoryDb = new MemoryDb();
+let client = null;
+let dbInstance = null;
 
 export async function connectDb() {
+  const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/barterly';
+  const dbName = process.env.DB_NAME || 'barterly';
+
   try {
-    client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 2000 });
+    console.log(`[Barterly DB] Attempting connection to MongoDB Atlas at: ${uri.split('@')[1] || uri}...`);
+    client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
     await client.connect();
-    dbInstance = client.db(DB_NAME);
+    dbInstance = client.db(dbName);
     
     // Ensure MongoDB indexes per specification
     await dbInstance.collection('users').createIndex({ firebaseUid: 1 }, { unique: true });
@@ -110,11 +117,13 @@ export async function connectDb() {
     await dbInstance.collection('users').createIndex({ 'skillsWanted.category': 1 });
     await dbInstance.collection('trades').createIndex({ userA: 1, userB: 1 });
     await dbInstance.collection('reviews').createIndex({ revieweeId: 1 });
+    await dbInstance.collection('trade_sessions').createIndex({ tradeId: 1 });
+    await dbInstance.collection('trade_sessions').createIndex({ sessionDate: 1 });
 
-    console.log(`[Barterly DB] Connected to MongoDB Atlas/Cluster (${DB_NAME})`);
+    console.log(`[Barterly DB] SUCCESS! Connected to MongoDB Atlas cluster (${dbName}) and created indexes!`);
     return dbInstance;
   } catch (err) {
-    console.warn(`[Barterly DB] Could not connect to external MongoDB at ${MONGODB_URI}. Initializing local persistent store mode.`);
+    console.warn(`[Barterly DB] Could not connect to external MongoDB Atlas (${err.message}). Initializing local persistent store mode.`);
     return memoryDb;
   }
 }
@@ -122,6 +131,83 @@ export async function connectDb() {
 export function getDb() {
   if (dbInstance) return dbInstance;
   return memoryDb;
+}
+
+// Denormalized reputation recalculation helper (updates user doc)
+export async function recalculateUserReputation(db, userIdStr) {
+  if (!userIdStr) return;
+
+  const targetId = userIdStr.toString();
+
+  // 1. Average Rating
+  const reviews = await db.collection('reviews').find({ revieweeId: targetId }).toArray();
+  const avgRating = reviews.length > 0
+    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
+    : '5.0';
+
+  // 2. Total Completed Trades (Parent trades + session completions)
+  const completedParentTrades = await db.collection('trades').countDocuments({
+    $or: [{ userA: targetId }, { userB: targetId }],
+    status: 'completed'
+  });
+
+  const userTrades = await db.collection('trades').find({
+    $or: [{ userA: targetId }, { userB: targetId }]
+  }).toArray();
+
+  const userTradeIds = userTrades.map(t => t._id.toString());
+  
+  const sessions = await db.collection('trade_sessions').find({
+    tradeId: { $in: userTradeIds }
+  }).toArray();
+
+  const completedSessions = sessions.filter(s => s.status === 'completed').length;
+  const totalCompletedTrades = completedParentTrades + completedSessions;
+
+  // 3. No-Show Rate Computation (%)
+  let noShowCount = 0;
+  let totalTrackedSessions = 0;
+
+  for (const session of sessions) {
+    const parentTrade = userTrades.find(t => t._id.toString() === session.tradeId.toString());
+    if (!parentTrade) continue;
+
+    const isUserA = parentTrade.userA === targetId;
+    const isUserB = parentTrade.userB === targetId;
+
+    if (session.status === 'completed' || session.status === 'no_show_a' || session.status === 'no_show_b') {
+      totalTrackedSessions++;
+      if ((isUserA && session.status === 'no_show_a') || (isUserB && session.status === 'no_show_b')) {
+        noShowCount++;
+      }
+    }
+  }
+
+  const noShowRate = totalTrackedSessions > 0
+    ? parseFloat(((noShowCount / totalTrackedSessions) * 100).toFixed(1))
+    : 0.0;
+
+  // Denormalize on user document
+  const query = {
+    $or: [
+      { _id: targetId },
+      ...(ObjectId.isValid(targetId) ? [{ _id: new ObjectId(targetId) }] : [])
+    ]
+  };
+
+  await db.collection('users').updateOne(query, {
+    $set: {
+      averageRating: parseFloat(avgRating),
+      completedTradeCount: totalCompletedTrades,
+      noShowRate: noShowRate
+    }
+  });
+
+  return {
+    averageRating: parseFloat(avgRating),
+    completedTradeCount: totalCompletedTrades,
+    noShowRate: noShowRate
+  };
 }
 
 export { ObjectId };

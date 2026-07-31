@@ -8,6 +8,7 @@ import TradesPage from './pages/TradesPage';
 import ProfilePage from './pages/ProfilePage';
 import ChatModal from './components/ChatModal';
 import ReviewModal from './components/ReviewModal';
+import { initPushNotifications } from './services/notifications';
 import { ShieldAlert, ExternalLink } from 'lucide-react';
 
 export default function App() {
@@ -17,16 +18,22 @@ export default function App() {
     fetchCurrentUser,
     fetchMatches,
     fetchTrades,
+    fetchSessions,
     activeTab,
     activeChatTrade,
     activeReviewTrade
   } = useStore();
 
   useEffect(() => {
+    initPushNotifications();
+  }, []);
+
+  useEffect(() => {
     if (token) {
       fetchCurrentUser();
       fetchMatches();
       fetchTrades();
+      fetchSessions();
     }
   }, [token]);
 
@@ -47,12 +54,12 @@ export default function App() {
         {activeTab === 'profile' && <ProfilePage />}
       </main>
 
-      {/* Cross-Promo Card per release checklist section 6 (UI only, no shared backend) */}
+      {/* Cross-Promo Card */}
       <footer className="bg-surface border-t-2 border-on-surface py-4 px-4 text-center text-xs text-secondary mt-auto">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 font-label font-bold text-on-surface">
             <span>BARTERLY</span>
-            <span className="text-[10px] text-primary border border-primary px-1.5 rounded">Standalone Phase 1 MVP</span>
+            <span className="text-[10px] text-primary border border-primary px-1.5 rounded">Phase 2 - Scheduling & Reputation</span>
           </div>
 
           <div className="flex items-center gap-1 text-[11px] bg-red-50 text-red-900 px-3 py-1 rounded border border-red-200">

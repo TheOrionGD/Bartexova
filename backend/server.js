@@ -2,7 +2,9 @@ import Fastify from 'fastify';
 import fastifyCors from '@fastify/cors';
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
-import { connectDb, getDb, ObjectId } from './db.js';
+import path from 'path';
+import fs from 'fs';
+import { connectDb, getDb, ObjectId, recalculateUserReputation } from './db.js';
 import { verifyAuthToken } from './authMiddleware.js';
 import { findTwoSidedMatches } from './matchingEngine.js';
 import { setupSocketIO } from './socketHandler.js';
@@ -11,10 +13,12 @@ import {
   userUpdateSchema,
   tradeProposalSchema,
   tradeStatusSchema,
+  sessionStatusSchema,
   reviewSchema
 } from './schemas.js';
 
-dotenv.config();
+const envPath = fs.existsSync('backend/.env') ? 'backend/.env' : '.env';
+dotenv.config({ path: envPath });
 
 const PORT = process.env.PORT || 4000;
 const fastify = Fastify({ logger: true });
@@ -34,26 +38,42 @@ const io = new Server(fastify.server, {
 });
 setupSocketIO(io);
 
+// Helper for MongoDB ObjectId or String query
+function idQuery(id) {
+  if (!id) return null;
+  const queries = [{ _id: id.toString() }];
+  if (ObjectId.isValid(id)) {
+    try {
+      queries.push({ _id: new ObjectId(id) });
+    } catch (e) {}
+  }
+  return { $or: queries };
+}
+
+// Push notification mock sender helper (wired for Capacitor FCM)
+function sendPushNotification(userId, title, body) {
+  console.log(`[Barterly FCM Push] Sending Notification to User ${userId}: "${title}" - ${body}`);
+}
+
 // Health check endpoint
 fastify.get('/api/health', async () => {
-  return { status: 'ok', service: 'Barterly Standalone Backend', timestamp: new Date() };
+  return { status: 'ok', service: 'Barterly Standalone Backend', phase: 'Phase 2 - Scheduling & Reputation', timestamp: new Date() };
 });
 
-// Endpoint for frontend to safely fetch Firebase Web configuration from backend env
+// Config endpoint for Firebase client initialization
 fastify.get('/api/config/firebase', async () => {
   return {
     apiKey: process.env.FIREBASE_API_KEY || "AIzaSyBarterlyStandaloneMockKey",
-    authDomain: process.env.FIREBASE_AUTH_DOMAIN || "barterly-app.firebaseapp.com",
-    projectId: process.env.FIREBASE_PROJECT_ID || "barterly-app",
-    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || "barterly-app.appspot.com",
-    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || "109876543210",
-    appId: process.env.FIREBASE_APP_ID || "1:109876543210:web:barterly12345"
+    authDomain: process.env.FIREBASE_AUTH_DOMAIN || "barterly-2026.firebaseapp.com",
+    projectId: process.env.FIREBASE_PROJECT_ID || "barterly-2026",
+    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || "barterly-2026.firebasestorage.app",
+    messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || "58112540224",
+    appId: process.env.FIREBASE_APP_ID || "1:58112540224:web:983e53ecaa567487fbe9a5"
   };
 });
 
 // --- AUTH & USER PROFILE ROUTES ---
 
-// Sync User on Sign-in / Setup
 fastify.post('/api/auth/sync', async (req, reply) => {
   const result = userProfileSchema.safeParse(req.body);
   if (!result.success) {
@@ -74,6 +94,9 @@ fastify.post('/api/auth/sync', async (req, reply) => {
       bio: bio || '',
       skillsOffered,
       skillsWanted,
+      averageRating: 5.0,
+      completedTradeCount: 0,
+      noShowRate: 0.0,
       createdAt: new Date()
     };
     const res = await db.collection('users').insertOne(newDoc);
@@ -89,7 +112,6 @@ fastify.post('/api/auth/sync', async (req, reply) => {
   return { success: true, user };
 });
 
-// Get Current User Profile
 fastify.get('/api/users/me', { preHandler: verifyAuthToken }, async (req, reply) => {
   const db = getDb();
   const user = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
@@ -97,25 +119,16 @@ fastify.get('/api/users/me', { preHandler: verifyAuthToken }, async (req, reply)
     return reply.status(404).send({ error: 'User profile not found' });
   }
 
-  // Calculate aggregated stats
-  const completedCount = await db.collection('trades').countDocuments({
-    $or: [{ userA: user._id.toString() }, { userB: user._id.toString() }],
-    status: 'completed'
-  });
-
-  const reviews = await db.collection('reviews').find({ revieweeId: user._id.toString() }).toArray();
-  const avgRating = reviews.length > 0
-    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
-    : '5.0';
+  // Recalculate and update denormalized stats
+  const updatedStats = await recalculateUserReputation(db, user._id.toString());
+  const freshUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
 
   return {
-    ...user,
-    totalTradesCompleted: completedCount,
-    averageRating: parseFloat(avgRating)
+    ...freshUser,
+    ...updatedStats
   };
 });
 
-// Update Profile
 fastify.put('/api/users/profile', { preHandler: verifyAuthToken }, async (req, reply) => {
   const result = userUpdateSchema.safeParse(req.body);
   if (!result.success) {
@@ -136,7 +149,6 @@ fastify.put('/api/users/profile', { preHandler: verifyAuthToken }, async (req, r
 
 // --- BROWSE & MATCHING ROUTES ---
 
-// Browse Skills & Users
 fastify.get('/api/browse', async (req, reply) => {
   const { neighborhood, category, search } = req.query;
   const db = getDb();
@@ -166,7 +178,6 @@ fastify.get('/api/browse', async (req, reply) => {
   return { users };
 });
 
-// Calculate Two-Sided Reciprocal Matches
 fastify.get('/api/matches', { preHandler: verifyAuthToken }, async (req, reply) => {
   const db = getDb();
   const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
@@ -181,9 +192,9 @@ fastify.get('/api/matches', { preHandler: verifyAuthToken }, async (req, reply) 
   return { matches, totalMatches: matches.length };
 });
 
-// --- TRADE PROPOSAL & MANAGEMENT ROUTES ---
+// --- TRADE PROPOSAL, SCHEDULING & SESSIONS ROUTES ---
 
-// Propose a Trade
+// Propose a Trade with Scheduling & Recurring support
 fastify.post('/api/trades', { preHandler: verifyAuthToken }, async (req, reply) => {
   const result = tradeProposalSchema.safeParse(req.body);
   if (!result.success) {
@@ -194,9 +205,14 @@ fastify.post('/api/trades', { preHandler: verifyAuthToken }, async (req, reply) 
   const userA = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
   if (!userA) return reply.status(404).send({ error: 'User profile not found' });
 
-  const { targetUserId, offeredByMe, requestedFromTarget } = result.data;
+  const { targetUserId, offeredByMe, requestedFromTarget, scheduledAt, recurring } = result.data;
+  
   const userB = await db.collection('users').findOne({
-    $or: [{ _id: targetUserId }, { firebaseUid: targetUserId }]
+    $or: [
+      { firebaseUid: targetUserId },
+      { _id: targetUserId.toString() },
+      ...(ObjectId.isValid(targetUserId) ? [{ _id: new ObjectId(targetUserId) }] : [])
+    ]
   });
 
   if (!userB) return reply.status(404).send({ error: 'Target trade partner not found' });
@@ -208,11 +224,36 @@ fastify.post('/api/trades', { preHandler: verifyAuthToken }, async (req, reply) 
     offeredByA: offeredByMe,
     offeredByB: requestedFromTarget,
     status: 'proposed',
+    scheduledAt: scheduledAt ? new Date(scheduledAt) : new Date(Date.now() + 86400000),
+    recurring: !!recurring,
     createdAt: new Date(),
     completedAt: null
   };
 
   await db.collection('trades').insertOne(tradeDoc);
+
+  // If trade is marked as recurring, generate 4 weekly trade_sessions documents
+  if (tradeDoc.recurring) {
+    const baseDate = tradeDoc.scheduledAt || new Date();
+    for (let i = 0; i < 4; i++) {
+      const sessionDate = new Date(baseDate.getTime() + i * 7 * 24 * 60 * 60 * 1000);
+      await db.collection('trade_sessions').insertOne({
+        _id: new ObjectId().toString(),
+        tradeId: tradeDoc._id.toString(),
+        sessionDate,
+        status: 'scheduled',
+        createdAt: new Date()
+      });
+    }
+  }
+
+  // Trigger FCM Push notification
+  sendPushNotification(
+    userB._id,
+    'New Trade Proposed!',
+    `${userA.name} proposed to swap ${offeredByMe} for ${requestedFromTarget}`
+  );
+
   return { success: true, trade: tradeDoc };
 });
 
@@ -227,16 +268,18 @@ fastify.get('/api/trades', { preHandler: verifyAuthToken }, async (req, reply) =
     $or: [{ userA: currentId }, { userB: currentId }]
   }).toArray();
 
-  // Populate user details for trades
   const enrichedTrades = await Promise.all(rawTrades.map(async (t) => {
-    const userADetails = await db.collection('users').findOne({ _id: t.userA });
-    const userBDetails = await db.collection('users').findOne({ _id: t.userB });
+    const userADetails = await db.collection('users').findOne(idQuery(t.userA));
+    const userBDetails = await db.collection('users').findOne(idQuery(t.userB));
+
+    const sessions = await db.collection('trade_sessions').find({ tradeId: t._id.toString() }).toArray();
 
     return {
       ...t,
       userADetails: userADetails ? { _id: userADetails._id, name: userADetails.name, neighborhood: userADetails.neighborhood } : null,
       userBDetails: userBDetails ? { _id: userBDetails._id, name: userBDetails.name, neighborhood: userBDetails.neighborhood } : null,
-      isUserA: t.userA === currentId
+      isUserA: t.userA === currentId,
+      sessions
     };
   }));
 
@@ -260,7 +303,7 @@ fastify.put('/api/trades/:id/status', { preHandler: verifyAuthToken }, async (re
   }
 
   const res = await db.collection('trades').updateOne(
-    { _id: tradeId },
+    idQuery(tradeId),
     { $set: updateFields }
   );
 
@@ -268,13 +311,83 @@ fastify.put('/api/trades/:id/status', { preHandler: verifyAuthToken }, async (re
     return reply.status(404).send({ error: 'Trade not found' });
   }
 
-  const updatedTrade = await db.collection('trades').findOne({ _id: tradeId });
+  const updatedTrade = await db.collection('trades').findOne(idQuery(tradeId));
+
+  // Recalculate denormalized stats on completion
+  if (status === 'completed') {
+    await recalculateUserReputation(db, updatedTrade.userA);
+    await recalculateUserReputation(db, updatedTrade.userB);
+  }
+
+  // Trigger FCM Push notification
+  if (status === 'accepted') {
+    const notifyTarget = req.user.firebaseUid === updatedTrade.userA ? updatedTrade.userB : updatedTrade.userA;
+    sendPushNotification(notifyTarget, 'Trade Proposal Accepted!', 'Your trade proposal was accepted! Open chat to coordinate details.');
+  }
+
   return { success: true, trade: updatedTrade };
+});
+
+// --- TRADE SESSIONS & NO-SHOW TRACKING ---
+
+// Fetch Upcoming & Historical Trade Sessions
+fastify.get('/api/sessions', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const db = getDb();
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
+
+  const currentId = currentUser._id.toString();
+  const userTrades = await db.collection('trades').find({
+    $or: [{ userA: currentId }, { userB: currentId }]
+  }).toArray();
+
+  const tradeIds = userTrades.map(t => t._id.toString());
+  const sessions = await db.collection('trade_sessions').find({ tradeId: { $in: tradeIds } }).toArray();
+
+  const enrichedSessions = sessions.map(s => {
+    const parentTrade = userTrades.find(t => t._id.toString() === s.tradeId.toString());
+    return {
+      ...s,
+      trade: parentTrade
+    };
+  });
+
+  return { sessions: enrichedSessions };
+});
+
+// Update Trade Session Status (scheduled -> completed / no_show_a / no_show_b / cancelled)
+fastify.put('/api/sessions/:id/status', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const sessionId = req.params.id;
+  const result = sessionStatusSchema.safeParse(req.body);
+  if (!result.success) {
+    return reply.status(400).send({ error: 'Validation failed', details: result.error.format() });
+  }
+
+  const { status } = result.data;
+  const db = getDb();
+
+  const session = await db.collection('trade_sessions').findOne(idQuery(sessionId));
+  if (!session) return reply.status(404).send({ error: 'Trade session not found' });
+
+  await db.collection('trade_sessions').updateOne(
+    idQuery(sessionId),
+    { $set: { status } }
+  );
+
+  const updatedSession = await db.collection('trade_sessions').findOne(idQuery(sessionId));
+
+  // Fetch parent trade to recalculate reputation for both parties
+  const parentTrade = await db.collection('trades').findOne(idQuery(session.tradeId));
+  if (parentTrade) {
+    await recalculateUserReputation(db, parentTrade.userA);
+    await recalculateUserReputation(db, parentTrade.userB);
+  }
+
+  return { success: true, session: updatedSession };
 });
 
 // --- REVIEWS & REPUTATION ---
 
-// Submit Review for Completed Trade
 fastify.post('/api/reviews', { preHandler: verifyAuthToken }, async (req, reply) => {
   const result = reviewSchema.safeParse(req.body);
   if (!result.success) {
@@ -287,25 +400,36 @@ fastify.post('/api/reviews', { preHandler: verifyAuthToken }, async (req, reply)
 
   const { tradeId, revieweeId, rating, comment } = result.data;
 
+  const trade = await db.collection('trades').findOne(idQuery(tradeId));
+  if (!trade) {
+    return reply.status(404).send({ error: 'Cannot review non-existent trade' });
+  }
+  if (trade.status !== 'completed') {
+    return reply.status(400).send({ error: 'Cannot review trade before completion' });
+  }
+
   const reviewDoc = {
     _id: new ObjectId().toString(),
     tradeId,
     reviewerId: reviewer._id.toString(),
     reviewerName: reviewer.name,
-    revieweeId,
+    revieweeId: revieweeId.toString(),
     rating,
     comment: comment || '',
     createdAt: new Date()
   };
 
   await db.collection('reviews').insertOne(reviewDoc);
+
+  // Recalculate denormalized reputation for reviewee
+  await recalculateUserReputation(db, revieweeId);
+
   return { success: true, review: reviewDoc };
 });
 
-// Get Reviews for User
 fastify.get('/api/reviews/:userId', async (req, reply) => {
   const db = getDb();
-  const reviews = await db.collection('reviews').find({ revieweeId: req.params.userId }).toArray();
+  const reviews = await db.collection('reviews').find({ revieweeId: req.params.userId.toString() }).toArray();
   return { reviews };
 });
 
@@ -313,7 +437,7 @@ fastify.get('/api/reviews/:userId', async (req, reply) => {
 
 fastify.get('/api/messages/:tradeId', { preHandler: verifyAuthToken }, async (req, reply) => {
   const db = getDb();
-  const messages = await db.collection('messages').find({ tradeId: req.params.tradeId }).toArray();
+  const messages = await db.collection('messages').find({ tradeId: req.params.tradeId.toString() }).toArray();
   return { messages };
 });
 

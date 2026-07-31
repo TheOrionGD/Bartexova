@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '../store/useStore';
 import SkillBadge from '../components/SkillBadge';
-import { Search, MapPin, Filter, Star, Repeat, Sparkles } from 'lucide-react';
+import { Search, MapPin, Filter, Star, Repeat, Calendar } from 'lucide-react';
 
 const CATEGORIES = ['All', 'Music', 'Languages', 'Fitness', 'Tech & Coding', 'Culinary', 'Design', 'Crafts & DIY', 'Gardening', 'Tutoring'];
 
@@ -12,6 +12,8 @@ export default function BrowsePage() {
   const [proposingPartner, setProposingPartner] = useState(null);
   const [selectedOffer, setSelectedOffer] = useState('');
   const [selectedWant, setSelectedWant] = useState('');
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [recurring, setRecurring] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -36,7 +38,13 @@ export default function BrowsePage() {
     if (!proposingPartner || !selectedOffer || !selectedWant) return;
     setLoading(true);
     try {
-      await proposeTrade(proposingPartner._id, selectedOffer, selectedWant);
+      await proposeTrade(
+        proposingPartner._id,
+        selectedOffer,
+        selectedWant,
+        scheduledAt || new Date(Date.now() + 86400000).toISOString(),
+        recurring
+      );
       setProposingPartner(null);
       alert('Trade proposal successfully sent!');
     } catch (err) {
@@ -156,13 +164,10 @@ export default function BrowsePage() {
       {/* Proposal Dialog Modal */}
       {proposingPartner && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-md rounded-container border-2 border-on-surface shadow-[4px_4px_0px_#1b1b1b] p-5">
+          <div className="bg-white w-full max-w-md rounded-container border-2 border-on-surface shadow-[4px_4px_0px_#1b1b1b] p-5 space-y-4">
             <h3 className="font-headline font-bold text-base text-on-surface mb-1">
               Propose Trade with {proposingPartner.name}
             </h3>
-            <p className="text-xs text-secondary mb-4">
-              Select which skill you will provide and which skill you want in return.
-            </p>
 
             <form onSubmit={handleSendProposal} className="space-y-4">
               <div>
@@ -193,6 +198,33 @@ export default function BrowsePage() {
                     <option key={i} value={s.title}>{s.title} ({s.category})</option>
                   ))}
                 </select>
+              </div>
+
+              {/* Scheduled Date */}
+              <div>
+                <label className="block font-label text-xs font-bold text-on-surface uppercase mb-1 flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-primary" /> Scheduled Date & Time
+                </label>
+                <input
+                  type="datetime-local"
+                  value={scheduledAt}
+                  onChange={(e) => setScheduledAt(e.target.value)}
+                  className="w-full bg-surface-container-low p-2 text-xs font-body border border-gray-300 rounded"
+                />
+              </div>
+
+              {/* Recurring Toggle */}
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="browse_modal_recurring"
+                  checked={recurring}
+                  onChange={(e) => setRecurring(e.target.checked)}
+                  className="w-4 h-4 text-primary rounded border-gray-300"
+                />
+                <label htmlFor="browse_modal_recurring" className="font-label text-xs font-bold text-on-surface flex items-center gap-1 cursor-pointer">
+                  <Repeat className="w-3.5 h-3.5 text-purple-700" /> Weekly Recurring Trade (4 Sessions)
+                </label>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Barterly</string>
+    <string name="title_activity_main">Barterly</string>
+    <string name="package_name">com.barterly.app</string>
+    <string name="custom_url_scheme">com.barterly.app</string>
+</resources>
