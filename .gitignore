@@ -20,6 +20,8 @@ backend/.env
 *.env
 *-firebase-adminsdk-*.json
 *.pem
+*.jks
+*.keystore
 
 # Firebase & Google config (sensitive)
 google-services.json
