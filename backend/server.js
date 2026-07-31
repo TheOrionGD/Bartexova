@@ -41,6 +41,11 @@ const io = new Server(fastify.server, {
 });
 setupSocketIO(io);
 
+// Health-check — Render and uptime monitors hit GET / to verify the service is alive
+fastify.get('/', async (_req, reply) => {
+  reply.send({ status: 'ok', service: 'Barterly API' });
+});
+
 // Helper for MongoDB ObjectId or String query
 function idQuery(id) {
   if (!id) return null;

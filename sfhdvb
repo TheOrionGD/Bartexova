@@ -54,14 +54,3 @@ O:\Team-Connify-APP\barterly\android\app\release\app-release.apk
 ```
 
 ---
-
-> [!IMPORTANT]
-> **Keep your `.jks` keystore file safe!** If you lose it, you can **never** update your app on the Play Store. Add it to `.gitignore` and back it up separately.
->
-> Add to `.gitignore`:
-> ```
-> *.jks
-> *.keystore
-> ```
-
-Want me to add the keystore to `.gitignore` now?

@@ -20,7 +20,11 @@ if (fs.existsSync(serviceAccountPath)) {
   }
 } else if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
   try {
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+    // Render (and many other platforms) double-escape \n in env vars when pasted via the UI.
+    // The Firebase private_key field contains literal \n sequences that must be real newlines.
+    // We restore them here before parsing so JSON.parse succeeds.
+    const raw = process.env.FIREBASE_SERVICE_ACCOUNT_KEY.replace(/\\n/g, '\n');
+    const serviceAccount = JSON.parse(raw);
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount)
     });
