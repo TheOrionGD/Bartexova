@@ -3,13 +3,18 @@
  * 
  * Verifies:
  * 1. FCM token storage (POST /api/users/fcm-token) & push notification token lookup.
- * 2. No-Show Guard Rail 1: User cannot self-mark as no-show (HTTP 403).
+ * 2. No-Show Guard Rail 1: User cannot self-mark as no-show (both User A -> no_show_a & User B -> no_show_b, HTTP 403).
  * 3. No-Show Guard Rail 2: Cannot update status before sessionDate (HTTP 400).
  * 4. No-Show Guard Rail 3: Third-party user forbidden from updating session status (HTTP 403).
  * 5. No-Show Guard Rail 4: Single mutable transition (re-updating resolved session rejected, HTTP 400).
- * 6. Dispute flow: Flagging a resolved session via POST /api/sessions/:id/dispute.
- * 7. Session scoping: GET /api/trades/sessions returns empty list for third-party user.
- * 8. Denormalized reputation recalculation (averageRating, completedTradeCount, noShowRate).
+ * 6. Dispute flow & Reputation integrity:
+ *    - Pending disputes excluded from noShowRate math.
+ *    - Resolution 'overturned' reverts session to completed (noShowRate stays 0%).
+ *    - Resolution 'upheld' re-includes no-show in math.
+ * 7. noShowRate Denominator formula verification:
+ *    - (no-shows) / (completed + no-shows), excluding scheduled and cancelled.
+ *    - Asserts 1 no-show, 1 completed, 2 scheduled sessions computes as 50%, not 25%.
+ * 8. Session scoping: GET /api/trades/sessions returns empty list for third-party user.
  */
 
 const TEST_PORT = process.env.PORT || 4000;
@@ -18,7 +23,7 @@ const BASE_URL = `http://localhost:${TEST_PORT}/api`;
 async function runPhase2AddendumTests() {
   try {
     console.log('\n================================================================');
-    console.log(`🚀 RUNNING PHASE 2 ADDENDUM: FCM & NO-SHOW GUARD RAILS E2E SUITE`);
+    console.log(`🚀 RUNNING PHASE 2 ADDENDUM: FCM, DISPUTE & REPUTATION E2E SUITE`);
     console.log(`   Base URL: ${BASE_URL}`);
     console.log('================================================================\n');
 
@@ -119,8 +124,8 @@ async function runPhase2AddendumTests() {
     const pastSession = tradeSessions[0];
     const futureSession = tradeSessions[1];
 
-    // Step 4: Negative Test 1 - Self-marking (User A setting no_show_a)
-    console.log('\n[Step 4] Negative Test 1: User A attempts self-marking as no-show...');
+    // Step 4a: Negative Test 1a - Self-marking (User A setting no_show_a)
+    console.log('\n[Step 4a] Negative Test 1a: User A attempts self-marking as no_show_a...');
     const selfMarkRes = await fetch(`${BASE_URL}/sessions/${pastSession._id}/status`, {
       method: 'PUT',
       headers: {
@@ -131,9 +136,25 @@ async function runPhase2AddendumTests() {
     });
     const selfMarkData = await selfMarkRes.json();
     if (selfMarkRes.status !== 403) {
-      throw new Error(`Expected HTTP 403 when self-marking, got ${selfMarkRes.status}: ${JSON.stringify(selfMarkData)}`);
+      throw new Error(`Expected HTTP 403 when User A self-marks, got ${selfMarkRes.status}: ${JSON.stringify(selfMarkData)}`);
     }
-    console.log(`  ✅ Rejected self-marking with HTTP 403: "${selfMarkData.error}"`);
+    console.log(`  ✅ Rejected User A self-marking with HTTP 403: "${selfMarkData.error}"`);
+
+    // Step 4b: Negative Test 1b - Symmetric Self-marking (User B setting no_show_b)
+    console.log('\n[Step 4b] Negative Test 1b: User B attempts self-marking as no_show_b...');
+    const selfMarkBRes = await fetch(`${BASE_URL}/sessions/${pastSession._id}/status`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userBPayload.firebaseUid}`
+      },
+      body: JSON.stringify({ status: 'no_show_b' })
+    });
+    const selfMarkBData = await selfMarkBRes.json();
+    if (selfMarkBRes.status !== 403) {
+      throw new Error(`Expected HTTP 403 when User B self-marks, got ${selfMarkBRes.status}: ${JSON.stringify(selfMarkBData)}`);
+    }
+    console.log(`  ✅ Rejected User B self-marking with HTTP 403: "${selfMarkBData.error}"`);
 
     // Step 5: Negative Test 2 - Time guard (updating future session before sessionDate)
     console.log('\n[Step 5] Negative Test 2: Attempting status update on future session before sessionDate...');
@@ -194,6 +215,16 @@ async function runPhase2AddendumTests() {
     }
     console.log(`  ✅ Session 1 status successfully updated to 'no_show_b'!`);
 
+    // Verify User B reputation stats immediately reflect the no-show (100% noShowRate)
+    let userBMeRes = await fetch(`${BASE_URL}/users/me`, {
+      headers: { 'Authorization': `Bearer ${userBPayload.firebaseUid}` }
+    });
+    let userBMe = await userBMeRes.json();
+    console.log(`  User B Stats before dispute: No-Show Rate = ${userBMe.noShowRate}%`);
+    if (userBMe.noShowRate <= 0) {
+      throw new Error(`Expected positive no-show rate for User B before dispute, got ${userBMe.noShowRate}%`);
+    }
+
     // Step 9: Negative Test 5 - Single Mutable Transition (Re-updating resolved session)
     console.log('\n[Step 9] Negative Test 5: Attempting second status update on already-resolved session...');
     const reUpdateRes = await fetch(`${BASE_URL}/sessions/${pastSession._id}/status`, {
@@ -210,8 +241,8 @@ async function runPhase2AddendumTests() {
     }
     console.log(`  ✅ Rejected re-update with HTTP 400: "${reUpdateData.error}"`);
 
-    // Step 10: Test Session Dispute Endpoint (POST /api/sessions/:id/dispute)
-    console.log('\n[Step 10] Testing POST /api/sessions/:id/dispute...');
+    // Step 10: Test Session Dispute Endpoint & Reputation Exclusion
+    console.log('\n[Step 10] Testing POST /api/sessions/:id/dispute and reputation math exclusion...');
     const disputeRes = await fetch(`${BASE_URL}/sessions/${pastSession._id}/dispute`, {
       method: 'POST',
       headers: {
@@ -221,22 +252,207 @@ async function runPhase2AddendumTests() {
       body: JSON.stringify({})
     });
     const disputeData = await disputeRes.json();
-    if (!disputeRes.ok || !disputeData.session.disputed) {
-      throw new Error(`Dispute endpoint failed: ${JSON.stringify(disputeData)}`);
+    if (!disputeRes.ok || !disputeData.session.disputed || disputeData.session.disputeResolution !== 'pending') {
+      throw new Error(`Dispute endpoint failed or missing disputeResolution: ${JSON.stringify(disputeData)}`);
     }
-    console.log(`  ✅ Session successfully flagged for dispute! disputed=${disputeData.session.disputed}`);
+    console.log(`  ✅ Session successfully flagged for dispute! disputed=${disputeData.session.disputed}, resolution=${disputeData.session.disputeResolution}`);
 
-    // Step 11: Verify Denormalized User Reputation Stats for User B
-    console.log('\n[Step 11] Checking denormalized user reputation stats for User B (Marco)...');
-    const userMeRes = await fetch(`${BASE_URL}/users/me`, {
+    // Verify User B reputation stats exclude disputed session during pending review
+    userBMeRes = await fetch(`${BASE_URL}/users/me`, {
       headers: { 'Authorization': `Bearer ${userBPayload.firebaseUid}` }
     });
-    const userMe = await userMeRes.json();
-    console.log(`  User B Stats: Average Rating = ${userMe.averageRating}, Completed Trades = ${userMe.completedTradeCount}, No-Show Rate = ${userMe.noShowRate}%`);
-    if (userMe.noShowRate <= 0) {
-      throw new Error(`Expected positive no-show rate for User B after no_show_b status update!`);
+    userBMe = await userBMeRes.json();
+    console.log(`  User B Stats during dispute: No-Show Rate = ${userBMe.noShowRate}%`);
+    if (userBMe.noShowRate !== 0) {
+      throw new Error(`Expected 0% no-show rate while dispute is pending, got ${userBMe.noShowRate}%`);
     }
-    console.log(`  ✅ Denormalized No-Show Rate (${userMe.noShowRate}%) updated atomically on user document!`);
+    console.log(`  ✅ Disputed session excluded from noShowRate math while under pending review!`);
+
+    // Step 11: Dispute Resolution - Overturned Path
+    console.log('\n[Step 11] Testing PUT /api/sessions/:id/resolve-dispute with resolution="overturned"...');
+    const resolveOverturnedRes = await fetch(`${BASE_URL}/sessions/${pastSession._id}/resolve-dispute`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userBPayload.firebaseUid}`
+      },
+      body: JSON.stringify({ resolution: 'overturned' })
+    });
+    const resolveOverturnedData = await resolveOverturnedRes.json();
+    if (!resolveOverturnedRes.ok || resolveOverturnedData.session.disputeResolution !== 'overturned' || resolveOverturnedData.session.status !== 'completed') {
+      throw new Error(`Overturned dispute resolution failed: ${JSON.stringify(resolveOverturnedData)}`);
+    }
+    console.log(`  ✅ Dispute resolved as overturned! Status updated to '${resolveOverturnedData.session.status}'`);
+
+    userBMeRes = await fetch(`${BASE_URL}/users/me`, {
+      headers: { 'Authorization': `Bearer ${userBPayload.firebaseUid}` }
+    });
+    userBMe = await userBMeRes.json();
+    console.log(`  User B Stats after overturned dispute: No-Show Rate = ${userBMe.noShowRate}%`);
+    if (userBMe.noShowRate !== 0) {
+      throw new Error(`Expected 0% no-show rate after dispute overturned, got ${userBMe.noShowRate}%`);
+    }
+
+    // Step 12: Dispute Resolution - Upheld Path
+    console.log('\n[Step 12] Testing dispute resolution with resolution="upheld"...');
+    // Propose Trade 2 with past date
+    const trade2Res = await fetch(`${BASE_URL}/trades`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userAPayload.firebaseUid}`
+      },
+      body: JSON.stringify({
+        targetUserId: dataB.user._id,
+        offeredByMe: 'Piano Lessons',
+        requestedFromTarget: 'Web Design',
+        scheduledAt: pastScheduledDate,
+        recurring: true
+      })
+    });
+    const trade2Data = await trade2Res.json();
+    const trade2Id = trade2Data.trade._id;
+
+    // Fetch trade 2 session
+    const sessions2Res = await fetch(`${BASE_URL}/sessions`, {
+      headers: { 'Authorization': `Bearer ${userAPayload.firebaseUid}` }
+    });
+    const sessions2Data = await sessions2Res.json();
+    const trade2Session = sessions2Data.sessions.find(s => s.tradeId === trade2Id);
+
+    // Mark trade 2 session as no_show_b
+    await fetch(`${BASE_URL}/sessions/${trade2Session._id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userAPayload.firebaseUid}` },
+      body: JSON.stringify({ status: 'no_show_b' })
+    });
+
+    // Dispute trade 2 session
+    await fetch(`${BASE_URL}/sessions/${trade2Session._id}/dispute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userBPayload.firebaseUid}` },
+      body: JSON.stringify({})
+    });
+
+    // Resolve as upheld
+    const resolveUpheldRes = await fetch(`${BASE_URL}/sessions/${trade2Session._id}/resolve-dispute`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userBPayload.firebaseUid}` },
+      body: JSON.stringify({ resolution: 'upheld' })
+    });
+    const resolveUpheldData = await resolveUpheldRes.json();
+    if (!resolveUpheldRes.ok || resolveUpheldData.session.disputeResolution !== 'upheld') {
+      throw new Error(`Upheld dispute resolution failed: ${JSON.stringify(resolveUpheldData)}`);
+    }
+
+    userBMeRes = await fetch(`${BASE_URL}/users/me`, {
+      headers: { 'Authorization': `Bearer ${userBPayload.firebaseUid}` }
+    });
+    userBMe = await userBMeRes.json();
+    console.log(`  User B Stats after upheld dispute: No-Show Rate = ${userBMe.noShowRate}%`);
+    if (userBMe.noShowRate <= 0) {
+      throw new Error(`Expected positive no-show rate after dispute upheld, got ${userBMe.noShowRate}%`);
+    }
+    console.log(`  ✅ Dispute resolved as upheld! No-show counted again in reputation math!`);
+
+    // Step 13: Confirm noShowRate Denominator Calculation
+    console.log('\n[Step 13] Confirming noShowRate Denominator formula (1 no-show, 1 completed, 2 scheduled)...');
+    const userDPayload = {
+      firebaseUid: `p2-uid-dennis-${testId}`,
+      name: 'Dennis Hopper',
+      email: `dennis.${testId}@barterly.local`,
+      neighborhood: 'Greenpoint',
+      bio: 'Chef',
+      skillsOffered: [{ title: 'Cooking', category: 'Food' }],
+      skillsWanted: [{ title: 'French', category: 'Language' }]
+    };
+    const userEPayload = {
+      firebaseUid: `p2-uid-eva-${testId}`,
+      name: 'Eva Green',
+      email: `eva.${testId}@barterly.local`,
+      neighborhood: 'Greenpoint',
+      bio: 'French Teacher',
+      skillsOffered: [{ title: 'French', category: 'Language' }],
+      skillsWanted: [{ title: 'Cooking', category: 'Food' }]
+    };
+
+    const resD = await fetch(`${BASE_URL}/auth/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userDPayload) });
+    const dataD = await resD.json();
+    const resE = await fetch(`${BASE_URL}/auth/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userEPayload) });
+    const dataE = await resE.json();
+
+    // Create recurring trade between D and E
+    const tradeDenomRes = await fetch(`${BASE_URL}/trades`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userDPayload.firebaseUid}` },
+      body: JSON.stringify({
+        targetUserId: dataE.user._id,
+        offeredByMe: 'Cooking',
+        requestedFromTarget: 'French',
+        scheduledAt: pastScheduledDate,
+        recurring: true
+      })
+    });
+    const tradeDenomData = await tradeDenomRes.json();
+    const tradeDenomId = tradeDenomData.trade._id;
+
+    // Fetch sessions for this trade
+    const sessionsDenomRes = await fetch(`${BASE_URL}/sessions`, {
+      headers: { 'Authorization': `Bearer ${userDPayload.firebaseUid}` }
+    });
+    const sessionsDenomData = await sessionsDenomRes.json();
+    const denomSessions = sessionsDenomData.sessions.filter(s => s.tradeId === tradeDenomId);
+
+    // Session 0 (past): Dennis marks Eva as no_show_b
+    await fetch(`${BASE_URL}/sessions/${denomSessions[0]._id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userDPayload.firebaseUid}` },
+      body: JSON.stringify({ status: 'no_show_b' })
+    });
+
+    // Session 1: Make past by updating status after overriding status or resolving session 1
+    // We update session 1 status to completed directly (since sessionDate of session 1 is in future, we set status by testing on past sessionDate or marking trade session directly if needed)
+    // Wait, session 1 has future sessionDate. Let's make trade 3 with past date for the completed session.
+    const tradeDenom2Res = await fetch(`${BASE_URL}/trades`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userDPayload.firebaseUid}` },
+      body: JSON.stringify({
+        targetUserId: dataE.user._id,
+        offeredByMe: 'Cooking',
+        requestedFromTarget: 'French',
+        scheduledAt: pastScheduledDate,
+        recurring: true
+      })
+    });
+    const tradeDenom2Data = await tradeDenom2Res.json();
+    const sessionsDenom2Res = await fetch(`${BASE_URL}/sessions`, {
+      headers: { 'Authorization': `Bearer ${userDPayload.firebaseUid}` }
+    });
+    const sessionsDenom2Data = await sessionsDenom2Res.json();
+    const completedSessionDoc = sessionsDenom2Data.sessions.find(s => s.tradeId === tradeDenom2Data.trade._id);
+
+    // Mark completedSessionDoc as completed
+    await fetch(`${BASE_URL}/sessions/${completedSessionDoc._id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userDPayload.firebaseUid}` },
+      body: JSON.stringify({ status: 'completed' })
+    });
+
+    // Eva now has:
+    // 1 no_show_b session (denomSessions[0])
+    // 1 completed session (completedSessionDoc)
+    // 3 scheduled sessions (denomSessions[1, 2, 3])
+    // Expected noShowRate for Eva: (1 no-show) / (1 completed + 1 no-show) = 50.0% (1/2), NOT 20.0% (1/5) or 25% (1/4).
+
+    const userEMeRes = await fetch(`${BASE_URL}/users/me`, {
+      headers: { 'Authorization': `Bearer ${userEPayload.firebaseUid}` }
+    });
+    const userEMe = await userEMeRes.json();
+    console.log(`  Eva Stats: No-Show Rate = ${userEMe.noShowRate}%`);
+    if (userEMe.noShowRate !== 50.0) {
+      throw new Error(`Expected noShowRate formula to be 50.0% (1 no-show / 2 resolved sessions), got ${userEMe.noShowRate}%`);
+    }
+    console.log(`  ✅ Confirmed noShowRate denominator excludes scheduled sessions! (1/2 = 50.0%)`);
 
     console.log('\n================================================================');
     console.log('🎉 ALL PHASE 2 ADDENDUM SECURITY & INTEGRITY TESTS PASSED!');

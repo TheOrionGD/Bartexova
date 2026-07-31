@@ -15,7 +15,8 @@ import {
   tradeProposalSchema,
   tradeStatusSchema,
   sessionStatusSchema,
-  reviewSchema
+  reviewSchema,
+  resolveDisputeSchema
 } from './schemas.js';
 
 const envPath = fs.existsSync('backend/.env') ? 'backend/.env' : '.env';
@@ -480,8 +481,57 @@ fastify.post('/api/sessions/:id/dispute', { preHandler: verifyAuthToken }, async
 
   await db.collection('trade_sessions').updateOne(
     idQuery(sessionId),
-    { $set: { disputed: true } }
+    { $set: { disputed: true, disputeResolution: 'pending' } }
   );
+
+  // Recalculate reputation for both parties to exclude disputed session from math
+  await recalculateUserReputation(db, parentTrade.userA);
+  await recalculateUserReputation(db, parentTrade.userB);
+
+  const updatedSession = await db.collection('trade_sessions').findOne(idQuery(sessionId));
+  return { success: true, session: updatedSession };
+});
+
+// Resolve Session Dispute
+fastify.put('/api/sessions/:id/resolve-dispute', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const result = resolveDisputeSchema.safeParse(req.body);
+  if (!result.success) {
+    return reply.status(400).send({ error: 'Validation failed', details: result.error.format() });
+  }
+
+  const { resolution } = result.data;
+  const sessionId = req.params.id;
+  const db = getDb();
+
+  const session = await db.collection('trade_sessions').findOne(idQuery(sessionId));
+  if (!session) return reply.status(404).send({ error: 'Trade session not found' });
+
+  const parentTrade = await db.collection('trades').findOne(idQuery(session.tradeId));
+  if (!parentTrade) return reply.status(404).send({ error: 'Parent trade not found' });
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
+
+  const currentUserId = currentUser._id.toString();
+  const isUserA = parentTrade.userA === currentUserId;
+  const isUserB = parentTrade.userB === currentUserId;
+
+  if (!isUserA && !isUserB) {
+    return reply.status(403).send({ error: 'Forbidden: You are not a party to this trade session' });
+  }
+
+  const updateFields = { disputeResolution: resolution };
+  if (resolution === 'overturned') {
+    updateFields.status = 'completed';
+  }
+
+  await db.collection('trade_sessions').updateOne(
+    idQuery(sessionId),
+    { $set: updateFields }
+  );
+
+  await recalculateUserReputation(db, parentTrade.userA);
+  await recalculateUserReputation(db, parentTrade.userB);
 
   const updatedSession = await db.collection('trade_sessions').findOne(idQuery(sessionId));
   return { success: true, session: updatedSession };

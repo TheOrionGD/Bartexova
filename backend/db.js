@@ -194,7 +194,13 @@ export async function recalculateUserReputation(db, userIdStr) {
   let totalTrackedSessions = 0;
 
   for (const session of sessions) {
-    const parentTrade = userTrades.find(t => t._id.toString() === session.tradeId.toString());
+    // Exclude disputed sessions while dispute is pending resolution
+    if (session.disputed && (!session.disputeResolution || session.disputeResolution === 'pending')) {
+      continue;
+    }
+
+    const sessionTradeId = session.tradeId ? session.tradeId.toString() : null;
+    const parentTrade = sessionTradeId ? userTrades.find(t => t._id.toString() === sessionTradeId) : null;
     if (!parentTrade) continue;
 
     const isUserA = parentTrade.userA === targetId;
