@@ -293,9 +293,24 @@ async function runPhase2AddendumTests() {
       throw new Error(`Expected 0% no-show rate after dispute overturned, got ${userBMe.noShowRate}%`);
     }
 
-    // Step 12: Dispute Resolution - Upheld Path
-    console.log('\n[Step 12] Testing dispute resolution with resolution="upheld"...');
-    // Propose Trade 2 with past date
+    // Step 11b: Negative Test - Attempting to re-resolve an already resolved dispute (overturned session)
+    console.log('\n[Step 11b] Negative Test: Attempting to re-resolve an already overturned dispute...');
+    const reResolveRes = await fetch(`${BASE_URL}/sessions/${pastSession._id}/resolve-dispute`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userBPayload.firebaseUid}`
+      },
+      body: JSON.stringify({ resolution: 'upheld' })
+    });
+    const reResolveData = await reResolveRes.json();
+    if (reResolveRes.status !== 400) {
+      throw new Error(`Expected HTTP 400 when re-resolving a dispute, got ${reResolveRes.status}: ${JSON.stringify(reResolveData)}`);
+    }
+    console.log(`  ✅ Rejected re-resolving an already-resolved dispute with HTTP 400: "${reResolveData.error}"`);
+
+    // Step 12: Dispute Resolution - Upheld Path on Separate Session 2
+    console.log('\n[Step 12a] Proposing Trade 2 and retrieving past Session 2...');
     const trade2Res = await fetch(`${BASE_URL}/trades`, {
       method: 'POST',
       headers: {
@@ -320,21 +335,25 @@ async function runPhase2AddendumTests() {
     const sessions2Data = await sessions2Res.json();
     const trade2Session = sessions2Data.sessions.find(s => s.tradeId === trade2Id);
 
-    // Mark trade 2 session as no_show_b
+    console.log('\n[Step 12b] User A marking Session 2 as no_show_b...');
     await fetch(`${BASE_URL}/sessions/${trade2Session._id}/status`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userAPayload.firebaseUid}` },
       body: JSON.stringify({ status: 'no_show_b' })
     });
 
-    // Dispute trade 2 session
-    await fetch(`${BASE_URL}/sessions/${trade2Session._id}/dispute`, {
+    console.log('\n[Step 12c] User B filing new dispute for Session 2...');
+    const dispute2Res = await fetch(`${BASE_URL}/sessions/${trade2Session._id}/dispute`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userBPayload.firebaseUid}` },
       body: JSON.stringify({})
     });
+    const dispute2Data = await dispute2Res.json();
+    if (!dispute2Res.ok || !dispute2Data.session.disputed) {
+      throw new Error(`Filing dispute for Session 2 failed: ${JSON.stringify(dispute2Data)}`);
+    }
 
-    // Resolve as upheld
+    console.log('\n[Step 12d] Resolving Session 2 dispute as resolution="upheld"...');
     const resolveUpheldRes = await fetch(`${BASE_URL}/sessions/${trade2Session._id}/resolve-dispute`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userBPayload.firebaseUid}` },
@@ -354,6 +373,18 @@ async function runPhase2AddendumTests() {
       throw new Error(`Expected positive no-show rate after dispute upheld, got ${userBMe.noShowRate}%`);
     }
     console.log(`  ✅ Dispute resolved as upheld! No-show counted again in reputation math!`);
+
+    console.log('\n[Step 12e] Negative Test: Attempting second resolution call on Session 2 dispute...');
+    const reResolveUpheldRes = await fetch(`${BASE_URL}/sessions/${trade2Session._id}/resolve-dispute`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userBPayload.firebaseUid}` },
+      body: JSON.stringify({ resolution: 'overturned' })
+    });
+    const reResolveUpheldData = await reResolveUpheldRes.json();
+    if (reResolveUpheldRes.status !== 400) {
+      throw new Error(`Expected HTTP 400 when re-resolving an upheld dispute, got ${reResolveUpheldRes.status}: ${JSON.stringify(reResolveUpheldData)}`);
+    }
+    console.log(`  ✅ Rejected re-resolving upheld dispute with HTTP 400: "${reResolveUpheldData.error}"`);
 
     // Step 13: Confirm noShowRate Denominator Calculation
     console.log('\n[Step 13] Confirming noShowRate Denominator formula (1 no-show, 1 completed, 2 scheduled)...');

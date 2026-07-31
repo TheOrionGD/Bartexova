@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import admin from 'firebase-admin';
 import { connectDb, getDb, ObjectId, recalculateUserReputation } from './db.js';
 import { verifyAuthToken } from './authMiddleware.js';
 import { findTwoSidedMatches } from './matchingEngine.js';
@@ -52,17 +53,75 @@ function idQuery(id) {
   return { $or: queries };
 }
 
-// Push notification sender helper with FCM token lookup
-async function sendPushNotification(userId, title, body) {
-  if (!userId) return;
+// Push notification sender helper with FCM token lookup & real admin.messaging().send dispatch
+async function sendPushNotification(userId, title, body, customData = {}) {
+  if (!userId) return null;
   const db = getDb();
   const targetUser = await db.collection('users').findOne(idQuery(userId));
   if (!targetUser || !targetUser.fcmToken) {
     console.log(`[Barterly FCM Push] Skipped send to User ${userId} (No FCM token registered)`);
-    return;
+    return null;
   }
-  console.log(`[Barterly FCM Push] Sending Notification to User ${targetUser.name || userId} [Token: ${targetUser.fcmToken}]: "${title}" - ${body}`);
+  console.log(`[Barterly FCM Push] Dispatching Notification to User ${targetUser.name || userId} [Token: ${targetUser.fcmToken}]: "${title}" - ${body}`);
+
+  try {
+    if (admin.apps && admin.apps.length > 0) {
+      const message = {
+        token: targetUser.fcmToken,
+        notification: { title, body },
+        data: {
+          title,
+          body,
+          click_action: 'FLUTTER_NOTIFICATION_CLICK',
+          ...customData
+        }
+      };
+      const response = await admin.messaging().send(message);
+      console.log(`[Barterly FCM Push] SUCCESS: Real FCM Push message sent! Message ID: ${response}`);
+      return { success: true, messageId: response, fcmToken: targetUser.fcmToken };
+    } else {
+      console.log(`[Barterly FCM Push] Firebase Admin app not initialized. Logged payload for mock mode.`);
+      return { success: true, mock: true, fcmToken: targetUser.fcmToken };
+    }
+  } catch (err) {
+    console.warn(`[Barterly FCM Push] Error delivering FCM push via Firebase Admin: ${err.message}`);
+    return { success: false, error: err.message, fcmToken: targetUser.fcmToken };
+  }
 }
+
+// Test Push Endpoint for manual FCM delivery testing on Google Play services devices
+fastify.post('/api/notifications/test-push', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const db = getDb();
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
+
+  const targetFcmToken = req.body?.fcmToken || currentUser.fcmToken;
+  const title = req.body?.title || '🔔 Barterly Test Push Notification';
+  const body = req.body?.body || 'Tap to wake Barterly from background and trigger socket reconnection!';
+
+  if (!targetFcmToken) {
+    return reply.status(400).send({
+      error: 'No FCM token provided or registered for current user. Pass fcmToken in body or call POST /api/users/fcm-token first.'
+    });
+  }
+
+  try {
+    if (admin.apps && admin.apps.length > 0) {
+      const message = {
+        token: targetFcmToken,
+        notification: { title, body },
+        data: { title, body, type: 'test_push', timestamp: new Date().toISOString() }
+      };
+      const messageId = await admin.messaging().send(message);
+      console.log(`[Barterly FCM Push] Test push sent successfully to token ${targetFcmToken}, Message ID: ${messageId}`);
+      return { success: true, messageId, fcmToken: targetFcmToken, title, body };
+    } else {
+      return reply.status(400).send({ error: 'Firebase Admin SDK is not initialized. Ensure service account JSON exists.' });
+    }
+  } catch (err) {
+    return reply.status(500).send({ error: 'FCM push dispatch failed', details: err.message });
+  }
+});
 
 // Health check endpoint
 fastify.get('/api/health', async () => {
@@ -505,6 +564,12 @@ fastify.put('/api/sessions/:id/resolve-dispute', { preHandler: verifyAuthToken }
 
   const session = await db.collection('trade_sessions').findOne(idQuery(sessionId));
   if (!session) return reply.status(404).send({ error: 'Trade session not found' });
+
+  if (!session.disputed || session.disputeResolution !== 'pending') {
+    return reply.status(400).send({
+      error: 'Dispute is not pending or has already been resolved.'
+    });
+  }
 
   const parentTrade = await db.collection('trades').findOne(idQuery(session.tradeId));
   if (!parentTrade) return reply.status(404).send({ error: 'Parent trade not found' });
