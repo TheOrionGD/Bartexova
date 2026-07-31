@@ -54,7 +54,32 @@ class MemoryCollection {
         doc[key].push(update.$push[key]);
       }
     }
+    if (update.$inc) {
+      for (const key in update.$inc) {
+        doc[key] = (doc[key] || 0) + update.$inc[key];
+      }
+    }
     return { matchedCount: 1, modifiedCount: 1 };
+  }
+
+  async findOneAndUpdate(query, update, options = {}) {
+    const doc = await this.findOne(query);
+    if (!doc) return { value: null };
+    if (update.$set) {
+      Object.assign(doc, update.$set);
+    }
+    if (update.$push) {
+      for (const key in update.$push) {
+        if (!Array.isArray(doc[key])) doc[key] = [];
+        doc[key].push(update.$push[key]);
+      }
+    }
+    if (update.$inc) {
+      for (const key in update.$inc) {
+        doc[key] = (doc[key] || 0) + update.$inc[key];
+      }
+    }
+    return { value: doc };
   }
 
   async countDocuments(query = {}) {
@@ -187,7 +212,7 @@ export async function recalculateUserReputation(db, userIdStr) {
     ? parseFloat(((noShowCount / totalTrackedSessions) * 100).toFixed(1))
     : 0.0;
 
-  // Denormalize on user document
+  // Atomic denormalize on user document via findOneAndUpdate
   const query = {
     $or: [
       { _id: targetId },
@@ -195,18 +220,23 @@ export async function recalculateUserReputation(db, userIdStr) {
     ]
   };
 
-  await db.collection('users').updateOne(query, {
-    $set: {
-      averageRating: parseFloat(avgRating),
-      completedTradeCount: totalCompletedTrades,
-      noShowRate: noShowRate
-    }
-  });
+  const updatedDoc = await db.collection('users').findOneAndUpdate(
+    query,
+    {
+      $set: {
+        averageRating: parseFloat(avgRating),
+        completedTradeCount: totalCompletedTrades,
+        noShowRate: noShowRate
+      }
+    },
+    { returnDocument: 'after' }
+  );
 
   return {
     averageRating: parseFloat(avgRating),
     completedTradeCount: totalCompletedTrades,
-    noShowRate: noShowRate
+    noShowRate: noShowRate,
+    user: updatedDoc?.value || updatedDoc
   };
 }
 

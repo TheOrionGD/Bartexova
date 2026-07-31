@@ -11,6 +11,7 @@ import { setupSocketIO } from './socketHandler.js';
 import {
   userProfileSchema,
   userUpdateSchema,
+  fcmTokenSchema,
   tradeProposalSchema,
   tradeStatusSchema,
   sessionStatusSchema,
@@ -50,9 +51,16 @@ function idQuery(id) {
   return { $or: queries };
 }
 
-// Push notification mock sender helper (wired for Capacitor FCM)
-function sendPushNotification(userId, title, body) {
-  console.log(`[Barterly FCM Push] Sending Notification to User ${userId}: "${title}" - ${body}`);
+// Push notification sender helper with FCM token lookup
+async function sendPushNotification(userId, title, body) {
+  if (!userId) return;
+  const db = getDb();
+  const targetUser = await db.collection('users').findOne(idQuery(userId));
+  if (!targetUser || !targetUser.fcmToken) {
+    console.log(`[Barterly FCM Push] Skipped send to User ${userId} (No FCM token registered)`);
+    return;
+  }
+  console.log(`[Barterly FCM Push] Sending Notification to User ${targetUser.name || userId} [Token: ${targetUser.fcmToken}]: "${title}" - ${body}`);
 }
 
 // Health check endpoint
@@ -145,6 +153,29 @@ fastify.put('/api/users/profile', { preHandler: verifyAuthToken }, async (req, r
 
   const updatedUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
   return { success: true, user: updatedUser };
+});
+
+fastify.post('/api/users/fcm-token', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const result = fcmTokenSchema.safeParse(req.body);
+  if (!result.success) {
+    return reply.status(400).send({ error: 'Validation failed', details: result.error.format() });
+  }
+
+  const { fcmToken } = result.data;
+  const db = getDb();
+
+  const res = await db.collection('users').findOneAndUpdate(
+    { firebaseUid: req.user.firebaseUid },
+    { $set: { fcmToken } },
+    { returnDocument: 'after' }
+  );
+
+  const updatedUser = res?.value || res;
+  if (!updatedUser) {
+    return reply.status(404).send({ error: 'User profile not found' });
+  }
+
+  return { success: true, fcmToken };
 });
 
 // --- BROWSE & MATCHING ROUTES ---
@@ -248,7 +279,7 @@ fastify.post('/api/trades', { preHandler: verifyAuthToken }, async (req, reply) 
   }
 
   // Trigger FCM Push notification
-  sendPushNotification(
+  await sendPushNotification(
     userB._id,
     'New Trade Proposed!',
     `${userA.name} proposed to swap ${offeredByMe} for ${requestedFromTarget}`
@@ -322,7 +353,7 @@ fastify.put('/api/trades/:id/status', { preHandler: verifyAuthToken }, async (re
   // Trigger FCM Push notification
   if (status === 'accepted') {
     const notifyTarget = req.user.firebaseUid === updatedTrade.userA ? updatedTrade.userB : updatedTrade.userA;
-    sendPushNotification(notifyTarget, 'Trade Proposal Accepted!', 'Your trade proposal was accepted! Open chat to coordinate details.');
+    await sendPushNotification(notifyTarget, 'Trade Proposal Accepted!', 'Your trade proposal was accepted! Open chat to coordinate details.');
   }
 
   return { success: true, trade: updatedTrade };
@@ -330,8 +361,7 @@ fastify.put('/api/trades/:id/status', { preHandler: verifyAuthToken }, async (re
 
 // --- TRADE SESSIONS & NO-SHOW TRACKING ---
 
-// Fetch Upcoming & Historical Trade Sessions
-fastify.get('/api/sessions', { preHandler: verifyAuthToken }, async (req, reply) => {
+const getSessionsHandler = async (req, reply) => {
   const db = getDb();
   const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
   if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
@@ -342,6 +372,10 @@ fastify.get('/api/sessions', { preHandler: verifyAuthToken }, async (req, reply)
   }).toArray();
 
   const tradeIds = userTrades.map(t => t._id.toString());
+  if (tradeIds.length === 0) {
+    return { sessions: [] };
+  }
+
   const sessions = await db.collection('trade_sessions').find({ tradeId: { $in: tradeIds } }).toArray();
 
   const enrichedSessions = sessions.map(s => {
@@ -353,7 +387,11 @@ fastify.get('/api/sessions', { preHandler: verifyAuthToken }, async (req, reply)
   });
 
   return { sessions: enrichedSessions };
-});
+};
+
+// Scope sessions list to trade participants only
+fastify.get('/api/sessions', { preHandler: verifyAuthToken }, getSessionsHandler);
+fastify.get('/api/trades/sessions', { preHandler: verifyAuthToken }, getSessionsHandler);
 
 // Update Trade Session Status (scheduled -> completed / no_show_a / no_show_b / cancelled)
 fastify.put('/api/sessions/:id/status', { preHandler: verifyAuthToken }, async (req, reply) => {
@@ -369,6 +407,41 @@ fastify.put('/api/sessions/:id/status', { preHandler: verifyAuthToken }, async (
   const session = await db.collection('trade_sessions').findOne(idQuery(sessionId));
   if (!session) return reply.status(404).send({ error: 'Trade session not found' });
 
+  const parentTrade = await db.collection('trades').findOne(idQuery(session.tradeId));
+  if (!parentTrade) return reply.status(404).send({ error: 'Parent trade not found' });
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
+
+  const currentUserId = currentUser._id.toString();
+  const isUserA = parentTrade.userA === currentUserId;
+  const isUserB = parentTrade.userB === currentUserId;
+
+  // 1. Ownership check: Requester must be userA or userB
+  if (!isUserA && !isUserB) {
+    return reply.status(403).send({ error: 'Forbidden: You are not a party to this trade session' });
+  }
+
+  // 2. No self-marking check: User A cannot set no_show_a; User B cannot set no_show_b
+  if ((isUserA && status === 'no_show_a') || (isUserB && status === 'no_show_b')) {
+    return reply.status(403).send({ error: 'Forbidden: You cannot mark yourself as a no-show' });
+  }
+
+  // 3. Time guard check: Cannot transition away from scheduled before sessionDate
+  if (['completed', 'no_show_a', 'no_show_b'].includes(status)) {
+    const sessionTime = new Date(session.sessionDate).getTime();
+    if (Date.now() < sessionTime) {
+      return reply.status(400).send({ error: 'Bad Request: Cannot update session status before sessionDate' });
+    }
+  }
+
+  // 4. Single mutable transition check: Cannot overwrite once status leaves scheduled
+  if (session.status !== 'scheduled') {
+    return reply.status(400).send({
+      error: 'Session status is already resolved and cannot be modified. Submit a dispute via POST /api/sessions/:id/dispute instead.'
+    });
+  }
+
   await db.collection('trade_sessions').updateOne(
     idQuery(sessionId),
     { $set: { status } }
@@ -377,12 +450,40 @@ fastify.put('/api/sessions/:id/status', { preHandler: verifyAuthToken }, async (
   const updatedSession = await db.collection('trade_sessions').findOne(idQuery(sessionId));
 
   // Fetch parent trade to recalculate reputation for both parties
+  await recalculateUserReputation(db, parentTrade.userA);
+  await recalculateUserReputation(db, parentTrade.userB);
+
+  return { success: true, session: updatedSession };
+});
+
+// Flag Session for Dispute
+fastify.post('/api/sessions/:id/dispute', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const sessionId = req.params.id;
+  const db = getDb();
+
+  const session = await db.collection('trade_sessions').findOne(idQuery(sessionId));
+  if (!session) return reply.status(404).send({ error: 'Trade session not found' });
+
   const parentTrade = await db.collection('trades').findOne(idQuery(session.tradeId));
-  if (parentTrade) {
-    await recalculateUserReputation(db, parentTrade.userA);
-    await recalculateUserReputation(db, parentTrade.userB);
+  if (!parentTrade) return reply.status(404).send({ error: 'Parent trade not found' });
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
+
+  const currentUserId = currentUser._id.toString();
+  const isUserA = parentTrade.userA === currentUserId;
+  const isUserB = parentTrade.userB === currentUserId;
+
+  if (!isUserA && !isUserB) {
+    return reply.status(403).send({ error: 'Forbidden: You are not a party to this trade session' });
   }
 
+  await db.collection('trade_sessions').updateOne(
+    idQuery(sessionId),
+    { $set: { disputed: true } }
+  );
+
+  const updatedSession = await db.collection('trade_sessions').findOne(idQuery(sessionId));
   return { success: true, session: updatedSession };
 });
 

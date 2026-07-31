@@ -5,6 +5,10 @@ export const skillSchema = z.object({
   category: z.string().min(1, 'Category is required')
 });
 
+export const fcmTokenSchema = z.object({
+  fcmToken: z.string().min(1, 'FCM token is required')
+});
+
 export const userProfileSchema = z.object({
   firebaseUid: z.string().min(1, 'Firebase UID is required'),
   name: z.string().min(1, 'Name is required'),
@@ -12,7 +16,8 @@ export const userProfileSchema = z.object({
   neighborhood: z.string().min(1, 'Neighborhood is required'),
   bio: z.string().default(''),
   skillsOffered: z.array(skillSchema).default([]),
-  skillsWanted: z.array(skillSchema).default([])
+  skillsWanted: z.array(skillSchema).default([]),
+  fcmToken: z.string().nullable().optional()
 });
 
 export const userUpdateSchema = z.object({
