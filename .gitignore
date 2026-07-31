@@ -21,6 +21,25 @@ backend/.env
 *-firebase-adminsdk-*.json
 *.pem
 
+# Firebase & Google config (sensitive)
+google-services.json
+GoogleService-Info.plist
+
+# Android build outputs & caches
+android/.gradle/
+android/build/
+android/app/build/
+android/app/google-services.json
+android/.idea/
+android/local.properties
+
+# APK files
+*.apk
+*.aab
+
+# Capacitor
+.capacitor/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
