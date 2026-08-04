@@ -184,6 +184,15 @@ export const useStore = create((set, get) => ({
     }
   },
 
+  toggleReviewVisibility: async (reviewId, isPublic) => {
+    try {
+      await api.toggleReviewVisibility(reviewId, isPublic);
+      await get().fetchCurrentUser();
+    } catch (err) {
+      console.warn('Failed to toggle review visibility:', err.message);
+    }
+  },
+
   blockUser: async (userId) => {
     set({ loading: true });
     try {

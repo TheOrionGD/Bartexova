@@ -116,7 +116,25 @@ export const reviewSchema = z.object({
   awardedBadge: z.string().nullable().optional(),
   overallRating: z.number().min(1).max(5).optional(),
   calculatedRating: z.number().min(1).max(5).optional(),
-  comment: z.string().default('')
+  comment: z.string().default(''),
+  
+  // Dual Feedback System Fields
+  privateFeedback: z.object({
+    punctuality: z.number().optional(),
+    skillQuality: z.number().optional(),
+    communication: z.number().optional(),
+    safetyMet: z.boolean().optional(),
+    notes: z.string().optional()
+  }).optional(),
+  
+  publicEndorsement: z.object({
+    publicRating: z.number().min(1).max(5).optional(),
+    selectedTags: z.array(z.string()).optional(),
+    testimonialText: z.string().optional(),
+    isPublic: z.boolean().default(true)
+  }).optional(),
+
+  isPublic: z.boolean().default(true)
 });
 
 export const resolveDisputeSchema = z.object({

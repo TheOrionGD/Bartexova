@@ -56,5 +56,5 @@ You have full control over your personal data:
 ## 6. Contact Us
 
 If you have any questions, concerns, or requests regarding this Privacy Policy, please contact us at:
-- **Email**: `privacy@barterly.local` or `support@barterly.app`
+- **Email**: `hello.theoriongd@gmail.com`
 - **Application Package**: `com.barterly.app`

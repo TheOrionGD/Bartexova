@@ -12,7 +12,7 @@ node_modules
 dist
 dist-ssr
 *.local
-
+!public/app-release.apk
 # Environment variables & Firebase secret keys
 .env
 .env.*
@@ -36,7 +36,7 @@ android/.idea/
 android/local.properties
 
 # APK files
-*.apk
+.apk
 *.aab
 
 # Capacitor

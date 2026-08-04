@@ -1259,42 +1259,66 @@ fastify.post('/api/reviews', { preHandler: verifyAuthToken }, async (req, reply)
 
   const {
     tradeId, revieweeId, rating, comment,
-    punctuality, skillQuality, communication, highlights, awardedBadge, overallRating, calculatedRating
+    punctuality, skillQuality, communication, highlights, awardedBadge, overallRating, calculatedRating,
+    privateFeedback, publicEndorsement, isPublic
   } = result.data;
 
   const trade = await db.collection('trades').findOne(idQuery(tradeId));
   if (!trade) {
     return reply.status(404).send({ error: 'Cannot review non-existent trade' });
   }
-  if (trade.status !== 'completed') {
-    return reply.status(400).send({ error: 'Cannot review trade before completion' });
-  }
+
+  // Determine skills traded for context display
+  const tradedSkillsText = trade.offeredByMe && trade.requestedFromTarget
+    ? `${trade.offeredByMe} ➔ ${trade.requestedFromTarget}`
+    : 'Peer Skill Swap';
 
   // Calculate trade rating mathematically based on sub-ratings & overall stars
-  const pScore = punctuality || 5;
-  const qScore = skillQuality || 5;
-  const cScore = communication || 5;
-  const oScore = overallRating || rating || 5;
+  const pScore = privateFeedback?.punctuality || punctuality || 5;
+  const qScore = privateFeedback?.skillQuality || skillQuality || 5;
+  const cScore = privateFeedback?.communication || communication || 5;
+  const pubRating = publicEndorsement?.publicRating || overallRating || rating || 5;
   
   const derivedRating = calculatedRating
     ? parseFloat(calculatedRating.toFixed(1))
-    : parseFloat((((pScore + qScore + cScore + oScore) / 4)).toFixed(1));
+    : parseFloat((((pScore + qScore + cScore + pubRating) / 4)).toFixed(1));
 
   const reviewDoc = {
     _id: new ObjectId().toString(),
     tradeId,
     reviewerId: reviewer._id.toString(),
     reviewerName: reviewer.name,
+    reviewerPhotoUrl: reviewer.profilePhotoUrl || null,
     revieweeId: revieweeId.toString(),
+    tradedSkillsText,
+    
+    // Private feedback payload (safe for admins)
+    privateFeedback: privateFeedback || {
+      punctuality: pScore,
+      skillQuality: qScore,
+      communication: cScore,
+      safetyMet: true,
+      notes: comment || ''
+    },
+
+    // Public endorsement payload
+    publicEndorsement: publicEndorsement || {
+      publicRating: pubRating,
+      selectedTags: highlights || [],
+      testimonialText: publicEndorsement?.testimonialText || comment || '',
+      isPublic: isPublic !== false
+    },
+
     punctuality: pScore,
     skillQuality: qScore,
     communication: cScore,
-    highlights: highlights || [],
+    highlights: publicEndorsement?.selectedTags || highlights || [],
     awardedBadge: awardedBadge || null,
-    overallRating: oScore,
+    overallRating: pubRating,
     calculatedRating: derivedRating,
     rating: derivedRating,
-    comment: comment || '',
+    comment: publicEndorsement?.testimonialText || comment || '',
+    isPublic: publicEndorsement?.isPublic !== false && isPublic !== false,
     createdAt: new Date()
   };
 
@@ -1317,7 +1341,28 @@ fastify.post('/api/reviews', { preHandler: verifyAuthToken }, async (req, reply)
 fastify.get('/api/reviews/:userId', async (req, reply) => {
   const db = getDb();
   const reviews = await db.collection('reviews').find({ revieweeId: req.params.userId.toString() }).toArray();
-  return { reviews };
+  const publicReviews = reviews.filter(r => r.isPublic !== false && (!r.publicEndorsement || r.publicEndorsement.isPublic !== false));
+  return { reviews, publicReviews };
+});
+
+fastify.patch('/api/reviews/:reviewId/visibility', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const db = getDb();
+  const { isPublic } = req.body || {};
+  const review = await db.collection('reviews').findOne(idQuery(req.params.reviewId));
+  if (!review) return reply.status(404).send({ error: 'Review not found' });
+
+  await db.collection('reviews').updateOne(
+    idQuery(req.params.reviewId),
+    {
+      $set: {
+        isPublic: !!isPublic,
+        'publicEndorsement.isPublic': !!isPublic
+      }
+    }
+  );
+
+  await recalculateUserReputation(db, review.revieweeId);
+  return { success: true, isPublic: !!isPublic };
 });
 
 // --- CHAT MESSAGES ---

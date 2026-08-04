@@ -57,6 +57,7 @@ export const api = {
   saveFcmToken: (fcmToken) => request('/users/fcm-token', { method: 'POST', body: JSON.stringify({ fcmToken }) }),
   submitReview: (reviewData) => request('/reviews', { method: 'POST', body: JSON.stringify(reviewData) }),
   getReviews: (userId) => request(`/reviews/${userId}`),
+  toggleReviewVisibility: (reviewId, isPublic) => request(`/reviews/${reviewId}/visibility`, { method: 'PATCH', body: JSON.stringify({ isPublic }) }),
   getMessages: (tradeId) => request(`/messages/${tradeId}`),
   blockUser: (userId) => request(`/users/${userId}/block`, { method: 'POST' }),
   reportUser: (userId, reason, description) => request(`/users/${userId}/report`, { method: 'POST', body: JSON.stringify({ reason, description }) }),

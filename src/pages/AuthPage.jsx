@@ -89,8 +89,23 @@ export default function AuthPage({ onAuthSuccess }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await loginWithGoogle();
-      const userEmail = res.user?.email || res.user?.googleEmail || 'google.user@barterly.org';
+      let targetEmail = email;
+      let res;
+      try {
+        res = await loginWithGoogle(targetEmail);
+      } catch (firstErr) {
+        if (firstErr.message === 'MISSING_FALLBACK_EMAIL') {
+          targetEmail = window.prompt("Enter your Google Email address for instant sign-in:");
+          if (!targetEmail || !targetEmail.includes('@')) {
+            throw new Error('Please enter your email in the box above to complete sign-in.');
+          }
+          res = await api.googleFallback(targetEmail);
+        } else {
+          throw firstErr;
+        }
+      }
+
+      const userEmail = res.user?.email || res.user?.googleEmail || targetEmail || 'google.user@barterly.org';
       const userUid = res.user?.uid || res.user?.firebaseUid;
       setAuthToken(res.token, userEmail);
       if (userUid) setFirebaseUid(userUid);
@@ -100,11 +115,15 @@ export default function AuthPage({ onAuthSuccess }) {
         useStore.setState({ userProfile: profile });
         if (onAuthSuccess) onAuthSuccess();
       } catch (err) {
-        setName(res.user?.displayName || res.user?.name || 'Google Member');
+        setName(res.user?.displayName || res.user?.name || userEmail.split('@')[0] || 'Google Member');
         setStep('onboarding');
       }
     } catch (err) {
-      setError(err.message || 'Google sign in failed');
+      if (err.message?.includes('missing initial state') || err.message?.includes('storage-partitioned')) {
+        setError('Browser storage isolation detected. Please type your email in the EMAIL ADDRESS box above and click Sign In!');
+      } else {
+        setError(err.message || 'Google sign in failed');
+      }
     } finally {
       setLoading(false);
     }
