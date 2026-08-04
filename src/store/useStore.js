@@ -7,6 +7,7 @@ export const useStore = create((set, get) => ({
   userProfile: null,
   activeTab: 'browse',
   matches: [],
+  chainMatches: [],
   trades: [],
   sessions: [],
   browseUsers: [],
@@ -31,6 +32,7 @@ export const useStore = create((set, get) => ({
       userEmail: null,
       userProfile: null,
       matches: [],
+      chainMatches: [],
       trades: [],
       sessions: [],
       activeChatTrade: null,
@@ -88,7 +90,10 @@ export const useStore = create((set, get) => ({
     if (!get().token) return;
     try {
       const res = await api.getMatches();
-      set({ matches: res.matches || [] });
+      set({
+        matches: res.matches || [],
+        chainMatches: res.chainMatches || []
+      });
     } catch (err) {
       console.warn('Matches fetch error:', err.message);
     }
@@ -173,6 +178,31 @@ export const useStore = create((set, get) => ({
       await api.submitReview(reviewData);
       set({ activeReviewTrade: null, loading: false });
       await get().fetchCurrentUser();
+    } catch (err) {
+      set({ error: err.message, loading: false });
+      throw err;
+    }
+  },
+
+  blockUser: async (userId) => {
+    set({ loading: true });
+    try {
+      await api.blockUser(userId);
+      set({ loading: false });
+      await get().fetchCurrentUser();
+      await get().fetchBrowseUsers();
+      await get().fetchMatches();
+    } catch (err) {
+      set({ error: err.message, loading: false });
+      throw err;
+    }
+  },
+
+  reportUser: async (userId, reason, description) => {
+    set({ loading: true });
+    try {
+      await api.reportUser(userId, reason, description);
+      set({ loading: false });
     } catch (err) {
       set({ error: err.message, loading: false });
       throw err;

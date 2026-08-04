@@ -47,5 +47,22 @@ export const api = {
   saveFcmToken: (fcmToken) => request('/users/fcm-token', { method: 'POST', body: JSON.stringify({ fcmToken }) }),
   submitReview: (reviewData) => request('/reviews', { method: 'POST', body: JSON.stringify(reviewData) }),
   getReviews: (userId) => request(`/reviews/${userId}`),
-  getMessages: (tradeId) => request(`/messages/${tradeId}`)
+  getMessages: (tradeId) => request(`/messages/${tradeId}`),
+  blockUser: (userId) => request(`/users/${userId}/block`, { method: 'POST' }),
+  reportUser: (userId, reason, description) => request(`/users/${userId}/report`, { method: 'POST', body: JSON.stringify({ reason, description }) }),
+  
+  // Local Database Auth Fallbacks
+  register: (email, password) => request('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  login: (email, password) => request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  googleFallback: (email) => request('/auth/google-fallback', { method: 'POST', body: JSON.stringify({ email }) }),
+  
+  // Email OTP & Google Linkage Auth
+  sendEmailOtp: (email) => request('/auth/send-email-otp', { method: 'POST', body: JSON.stringify({ email }) }),
+  verifyEmailOtp: (email, otp) => request('/auth/verify-email-otp', { method: 'POST', body: JSON.stringify({ email, otp }) }),
+  verifyProfileEmailOtp: (otp) => request('/users/verify-email', { method: 'POST', body: JSON.stringify({ otp }) }),
+  linkGoogleAccount: (googleEmail) => request('/users/link-google', { method: 'POST', body: JSON.stringify({ googleEmail }) }),
+  
+  // Safe Zones & AI Trade Agenda Helper
+  getSafeZones: (neighborhood) => request(`/safe-zones/${encodeURIComponent(neighborhood)}`),
+  getAiAgenda: (skillOffered, skillRequested) => request('/ai/suggest-agenda', { method: 'POST', body: JSON.stringify({ skillOffered, skillRequested }) })
 };

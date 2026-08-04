@@ -26,6 +26,36 @@ export function setupSocketIO(io) {
       };
 
       try {
+        const trade = await db.collection('trades').findOne({
+          $or: [
+            { _id: tradeId.toString() },
+            ...(ObjectId.isValid(tradeId) ? [{ _id: new ObjectId(tradeId) }] : [])
+          ]
+        });
+        if (!trade) return;
+
+        const partnerId = trade.userA === senderId.toString() ? trade.userB : trade.userA;
+        const sender = await db.collection('users').findOne({
+          $or: [
+            { _id: senderId.toString() },
+            ...(ObjectId.isValid(senderId) ? [{ _id: new ObjectId(senderId) }] : [])
+          ]
+        });
+        const partner = await db.collection('users').findOne({
+          $or: [
+            { _id: partnerId.toString() },
+            ...(ObjectId.isValid(partnerId) ? [{ _id: new ObjectId(partnerId) }] : [])
+          ]
+        });
+
+        const senderBlocked = sender?.blockedUsers || [];
+        const partnerBlocked = partner?.blockedUsers || [];
+
+        if (senderBlocked.includes(partnerId) || partnerBlocked.includes(senderId.toString())) {
+          console.warn(`[Barterly Socket] Message blocked due to user block relation.`);
+          return;
+        }
+
         await db.collection('messages').insertOne(messageDoc);
 
         // Broadcast to all clients in this trade room

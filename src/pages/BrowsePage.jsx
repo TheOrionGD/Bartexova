@@ -9,6 +9,8 @@ export default function BrowsePage() {
   const { browseUsers, fetchBrowseUsers, userProfile, proposeTrade } = useStore();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState('');
+  const [minRating, setMinRating] = useState(1);
   const [proposingPartner, setProposingPartner] = useState(null);
   const [selectedOffer, setSelectedOffer] = useState('');
   const [selectedWant, setSelectedWant] = useState('');
@@ -19,9 +21,11 @@ export default function BrowsePage() {
   useEffect(() => {
     fetchBrowseUsers({
       search,
-      category: selectedCategory === 'All' ? '' : selectedCategory
+      category: selectedCategory === 'All' ? '' : selectedCategory,
+      neighborhood: selectedNeighborhood,
+      minRating: minRating > 1 ? minRating : ''
     });
-  }, [search, selectedCategory]);
+  }, [search, selectedCategory, selectedNeighborhood, minRating]);
 
   const handleOpenPropose = (user) => {
     setProposingPartner(user);
@@ -61,33 +65,65 @@ export default function BrowsePage() {
       {/* Header Banner */}
       <div className="bg-white p-5 rounded-container border-2 border-on-surface shadow-[4px_4px_0px_#1b1b1b] mb-6">
         <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight mb-1">
-          Explore Local Skill Swappers
+          Explore Local Skill Traders
         </h1>
         <p className="text-xs text-secondary font-body">
           Browse neighbor offerings. Find skills you need and propose a direct, non-monetary trade.
         </p>
 
-        {/* Search & Category Filter */}
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="sm:col-span-2 relative">
-            <Search className="w-4 h-4 text-secondary absolute left-3 top-3" />
-            <input
-              type="text"
-              placeholder="Search skills, topics, or neighborhoods..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-surface-container-low pl-9 pr-3 py-2 text-xs font-body border border-on-surface/30 rounded-btn focus:outline-none focus:border-primary"
-            />
+        {/* Search & Multi-Filters */}
+        <div className="mt-4 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2 relative">
+              <Search className="w-4 h-4 text-secondary absolute left-3 top-3" />
+              <input
+                type="text"
+                placeholder="Search skills, topics, or names..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-surface-container-low pl-9 pr-3 py-2 text-xs font-body border border-on-surface/30 rounded-btn focus:outline-none focus:border-primary"
+              />
+            </div>
+
+            <div>
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full bg-surface-container-low px-3 py-2 text-xs font-label font-bold border border-on-surface/30 rounded-btn"
+              >
+                {CATEGORIES.map(c => <option key={c} value={c}>{c === 'All' ? 'All Categories' : c}</option>)}
+              </select>
+            </div>
           </div>
 
-          <div>
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full bg-surface-container-low px-3 py-2 text-xs font-label font-bold border border-on-surface/30 rounded-btn"
-            >
-              {CATEGORIES.map(c => <option key={c} value={c}>{c === 'All' ? 'All Categories' : c}</option>)}
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-gray-100">
+            <div>
+              <label className="block font-label text-[10px] font-bold text-secondary uppercase tracking-wider mb-1">
+                Filter by Neighborhood
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Williamsburg, Downtown..."
+                value={selectedNeighborhood}
+                onChange={(e) => setSelectedNeighborhood(e.target.value)}
+                className="w-full bg-surface-container-low px-3 py-1.5 text-xs font-body border border-on-surface/30 rounded-btn focus:outline-none focus:border-primary"
+              />
+            </div>
+
+            <div>
+              <label className="block font-label text-[10px] font-bold text-secondary uppercase tracking-wider mb-1">
+                Min Average Rating: {minRating > 1 ? `${minRating.toFixed(1)} ★` : 'Any'}
+              </label>
+              <input
+                type="range"
+                min="1"
+                max="5"
+                step="0.5"
+                value={minRating}
+                onChange={(e) => setMinRating(parseFloat(e.target.value))}
+                className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -97,7 +133,7 @@ export default function BrowsePage() {
         {otherUsers.length === 0 ? (
           <div className="col-span-full bg-white p-8 rounded-container border-2 border-gray-200 text-center">
             <Filter className="w-8 h-8 text-secondary mx-auto mb-2 opacity-50" />
-            <p className="font-headline font-bold text-sm text-on-surface">No skill swappers found matching filters</p>
+            <p className="font-headline font-bold text-sm text-on-surface">No skill traders found matching filters</p>
             <p className="text-xs text-secondary mt-1">Try clearing your search term or selecting another category.</p>
           </div>
         ) : (

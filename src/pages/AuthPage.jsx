@@ -1,26 +1,42 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStore } from '../store/useStore';
-import { loginWithEmail, registerWithEmail, loginWithGoogle } from '../services/firebase';
-import { Repeat, Plus, Trash2, ShieldCheck, Sparkles, MapPin } from 'lucide-react';
+import { loginWithGoogle, isInitialized } from '../services/firebase';
+import { api } from '../services/api';
+import { Repeat, Plus, Trash2, ShieldCheck, Sparkles, MapPin, Compass, CheckCircle2 } from 'lucide-react';
 
 const CATEGORIES = ['Music', 'Languages', 'Fitness', 'Tech & Coding', 'Culinary', 'Design', 'Crafts & DIY', 'Gardening', 'Tutoring'];
 
 export default function AuthPage() {
   const { setAuthToken, syncUserProfile } = useStore();
-  const [isRegister, setIsRegister] = useState(false);
   const [step, setStep] = useState('auth'); // 'auth' | 'onboarding'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   // Auth credentials
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [isOtpSent, setIsOtpSent] = useState(false);
   const [firebaseUid, setFirebaseUid] = useState('');
 
   // Onboarding profile
   const [name, setName] = useState('');
   const [neighborhood, setNeighborhood] = useState('Downtown Brooklyn');
   const [bio, setBio] = useState('');
+  
+  // Real-time location and platform state
+  const [latitude, setLatitude] = useState(null);
+  const [longitude, setLongitude] = useState(null);
+  const [isAndroidDevice, setIsAndroidDevice] = useState(false);
+  const [locLoading, setLocLoading] = useState(false);
+  const [locStatus, setLocStatus] = useState('');
+
+  // Profile integrity states
+  const [trustAgreement, setTrustAgreement] = useState(false);
+  const [addressMatchAgreement, setAddressMatchAgreement] = useState(false);
+  const [skillAuthenticityAgreement, setSkillAuthenticityAgreement] = useState(false);
+  const [barterPreference, setBarterPreference] = useState('either');
+  const [neighborhoodStatus, setNeighborhoodStatus] = useState('resident');
+  const [verificationType, setVerificationType] = useState('self_declared');
   
   const [skillsOffered, setSkillsOffered] = useState([
     { title: 'Guitar Lessons', category: 'Music' }
@@ -34,22 +50,33 @@ export default function AuthPage() {
   const [wantedInput, setWantedInput] = useState('');
   const [wantedCat, setWantedCat] = useState('Languages');
 
+  // Detect Android device on component mount
+  useEffect(() => {
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    setIsAndroidDevice(isAndroid);
+  }, []);
+
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
     try {
-      let res;
-      if (isRegister) {
-        res = await registerWithEmail(email, password);
+      if (!isOtpSent) {
+        await api.sendEmailOtp(email);
+        setIsOtpSent(true);
       } else {
-        res = await loginWithEmail(email, password);
+        const res = await api.verifyEmailOtp(email, otpCode);
+        setAuthToken(res.token, res.user.email);
+        setFirebaseUid(res.user.uid);
+        try {
+          const profile = await api.getMe();
+          // Skip onboarding directly since profile already exists
+          useStore.setState({ userProfile: profile });
+        } catch (err) {
+          if (!name) setName(res.user.name || email.split('@')[0]);
+          setStep('onboarding');
+        }
       }
-      setAuthToken(res.token, res.user.email);
-      setFirebaseUid(res.user.uid);
-      if (!name) setName(res.user.displayName || email.split('@')[0]);
-      
-      setStep('onboarding');
     } catch (err) {
       setError(err.message || 'Authentication failed');
     } finally {
@@ -61,16 +88,69 @@ export default function AuthPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await loginWithGoogle();
+      let fallbackEmail = '';
+      if (!isInitialized) {
+        const inputEmail = prompt("Enter Google account email to connect/login:");
+        if (!inputEmail) {
+          setLoading(false);
+          return;
+        }
+        fallbackEmail = inputEmail;
+      }
+      const res = await loginWithGoogle(fallbackEmail);
       setAuthToken(res.token, res.user.email);
       setFirebaseUid(res.user.uid);
-      setName(res.user.displayName || 'Google Member');
-      setStep('onboarding');
+      try {
+        const profile = await api.getMe();
+        // Skip onboarding directly since profile already exists
+        useStore.setState({ userProfile: profile });
+      } catch (err) {
+        setName(res.user.displayName || 'Google Member');
+        setStep('onboarding');
+      }
     } catch (err) {
       setError(err.message || 'Google sign in failed');
     } finally {
       setLoading(false);
     }
+  };
+
+  // HTML5 Location Fetcher
+  const handleFetchLocation = () => {
+    if (!navigator.geolocation) {
+      setLocStatus('Geolocation is not supported by your browser.');
+      return;
+    }
+    setLocLoading(true);
+    setLocStatus('Fetching GPS coordinates...');
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        setLatitude(lat);
+        setLongitude(lon);
+        setLocLoading(false);
+        setLocStatus(`GPS Location Detected: ${lat.toFixed(4)}, ${lon.toFixed(4)}`);
+
+        try {
+          const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+          const data = await response.json();
+          if (data && data.address) {
+            const area = data.address.neighbourhood || data.address.suburb || data.address.city_district || data.address.town || data.address.city || data.address.county;
+            if (area) {
+              setNeighborhood(area);
+            }
+          }
+        } catch (error) {
+          console.error("Error reverse geocoding:", error);
+        }
+      },
+      (err) => {
+        setLocLoading(false);
+        setLocStatus(`GPS Error: ${err.message || 'Permission Denied'}`);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   };
 
   const addOfferedSkill = () => {
@@ -99,6 +179,19 @@ export default function AuthPage() {
       setError('Please complete all required profile fields (Name, Neighborhood, Offered & Wanted Skills)');
       return;
     }
+    
+    // Integrity-based status badge calculation
+    let calculatedBadge = 'Completed Profile';
+    if (
+      trustAgreement &&
+      addressMatchAgreement &&
+      skillAuthenticityAgreement &&
+      latitude !== null &&
+      verificationType !== 'self_declared'
+    ) {
+      calculatedBadge = '100% Verified Trade Member';
+    }
+
     setLoading(true);
     setError(null);
     try {
@@ -109,7 +202,17 @@ export default function AuthPage() {
         neighborhood,
         bio,
         skillsOffered,
-        skillsWanted
+        skillsWanted,
+        latitude,
+        longitude,
+        isAndroidDevice,
+        trustAgreement,
+        addressMatchAgreement,
+        skillAuthenticityAgreement,
+        barterPreference,
+        neighborhoodStatus,
+        verificationType,
+        badge: calculatedBadge
       });
     } catch (err) {
       setError(err.message || 'Profile creation failed');
@@ -130,7 +233,7 @@ export default function AuthPage() {
             BARTER<span className="text-primary">LY</span>
           </h1>
           <p className="font-body text-xs text-secondary mt-1">
-            Persistent, direct two-sided skill swapping without money.
+            Persistent, direct two-sided skill trading without money.
           </p>
         </div>
 
@@ -142,6 +245,13 @@ export default function AuthPage() {
 
         {step === 'auth' ? (
           <div>
+            <div className="mb-4 bg-primary/10 border border-primary/30 p-3 rounded-btn text-xs text-on-surface">
+              <p className="font-bold font-headline text-primary mb-0.5">✨ Sign In or Register New Account</p>
+              <p className="font-body text-[11px] text-secondary">
+                Enter your email address or use Google Sign-In below. If you are a new user, your Barterly account will be created automatically!
+              </p>
+            </div>
+
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               <div>
                 <label className="block font-label text-xs font-bold text-on-surface uppercase mb-1">
@@ -153,30 +263,33 @@ export default function AuthPage() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-surface-container-low p-2.5 text-xs font-body border border-on-surface/30 rounded-btn focus:outline-none focus:border-primary"
+                  disabled={isOtpSent}
+                  className="w-full bg-surface-container-low p-2.5 text-xs font-body border border-on-surface/30 rounded-btn focus:outline-none focus:border-primary disabled:opacity-50"
                 />
               </div>
 
-              <div>
-                <label className="block font-label text-xs font-bold text-on-surface uppercase mb-1">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-surface-container-low p-2.5 text-xs font-body border border-on-surface/30 rounded-btn focus:outline-none focus:border-primary"
-                />
-              </div>
+              {isOtpSent && (
+                <div>
+                  <label className="block font-label text-xs font-bold text-on-surface uppercase mb-1">
+                    7-Digit Login Code
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="1234567"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    className="w-full bg-surface-container-low p-2.5 text-xs font-body border border-on-surface/30 rounded-btn focus:outline-none focus:border-primary"
+                  />
+                </div>
+              )}
 
               <button
                 type="submit"
                 disabled={loading}
                 className="w-full btn-primary py-2.5 rounded-btn font-label font-bold text-xs uppercase tracking-wider"
               >
-                {loading ? 'Processing...' : isRegister ? 'Create Account' : 'Sign In'}
+                {loading ? 'Processing...' : isOtpSent ? 'Verify Code & Sign In / Register' : 'Send Code (Sign In / Register)'}
               </button>
             </form>
 
@@ -200,22 +313,19 @@ export default function AuthPage() {
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
               </svg>
-              Sign In with Google
+              Sign In / Register with Google
             </button>
 
             <div className="text-center mt-4">
-              <button
-                onClick={() => setIsRegister(!isRegister)}
-                className="font-label text-xs font-bold text-primary hover:underline"
-              >
-                {isRegister ? 'Already have an account? Sign In' : 'New to Barterly? Create an account'}
-              </button>
+              <span className="font-label text-xs font-bold text-primary">
+                Automatic new account registration & passwordless login
+              </span>
             </div>
           </div>
         ) : (
           <form onSubmit={handleFinishOnboarding} className="space-y-4">
             <h2 className="font-headline font-bold text-base text-on-surface border-b pb-2">
-              Setup Your Swapper Profile
+              Setup Your Member Profile
             </h2>
 
             <div>
@@ -232,18 +342,193 @@ export default function AuthPage() {
               />
             </div>
 
-            <div>
-              <label className="block font-label text-xs font-bold text-on-surface uppercase mb-1 flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-primary" /> Neighborhood / District *
+            {/* Neighborhood & GPS Location Verification */}
+            <div className="bg-surface-container-low p-3.5 rounded-card border border-on-surface/20 space-y-3">
+              <div>
+                <label className="block font-label text-xs font-bold text-on-surface uppercase mb-1 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-primary" /> Neighborhood / District *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Downtown Brooklyn, Williamsburg, etc."
+                  value={neighborhood}
+                  onChange={(e) => setNeighborhood(e.target.value)}
+                  className="w-full bg-white p-2 text-xs font-body border border-gray-300 rounded"
+                />
+              </div>
+
+              {/* Real-time GPS Location Tracking */}
+              <div className="pt-1">
+                <span className="block font-label text-[10px] font-bold text-secondary uppercase tracking-wider mb-1">
+                  GPS Verification (Direct Radius Matching)
+                </span>
+                
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleFetchLocation}
+                    disabled={locLoading}
+                    className="btn-secondary px-3 py-1.5 text-[11px] font-bold rounded flex items-center justify-center gap-1 bg-white hover:bg-gray-50 border border-on-surface"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-primary animate-spin-slow" />
+                    {locLoading ? 'Acquiring GPS...' : 'Detect GPS Location'}
+                  </button>
+
+                  <div className="flex-1 flex items-center gap-1.5">
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                      latitude !== null
+                        ? 'bg-green-50 text-green-800 border-green-300'
+                        : 'bg-yellow-50 text-yellow-800 border-yellow-300'
+                    }`}>
+                      {latitude !== null ? 'GPS Connected' : 'GPS Pending'}
+                    </span>
+
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                      isAndroidDevice
+                        ? 'bg-blue-50 text-blue-800 border-blue-300'
+                        : 'bg-gray-50 text-gray-600 border-gray-200'
+                    }`}>
+                      {isAndroidDevice ? 'Android Device Verified' : 'Web/Other Device'}
+                    </span>
+                  </div>
+                </div>
+
+                {locStatus && (
+                  <p className="text-[10px] font-body text-secondary mt-1.5 italic bg-white p-1 rounded border border-gray-100">
+                    {locStatus}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Profile Integrity & Trust Verification Checklist */}
+            <div className="bg-amber-50/50 p-3.5 rounded-card border border-amber-200 space-y-3.5">
+              <label className="block font-label text-xs font-bold text-amber-900 uppercase tracking-wide border-b border-amber-200 pb-1">
+                🛡️ Trust & Profile Integrity Verification
               </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Downtown Brooklyn, Williamsburg, etc."
-                value={neighborhood}
-                onChange={(e) => setNeighborhood(e.target.value)}
-                className="w-full bg-surface-container-low p-2 text-xs font-body border border-on-surface/30 rounded-btn"
-              />
+
+              {/* Checkboxes */}
+              <div className="space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    id="trust_agree"
+                    checked={trustAgreement}
+                    onChange={(e) => setTrustAgreement(e.target.checked)}
+                    className="w-4 h-4 text-primary rounded border-amber-300 focus:ring-primary mt-0.5"
+                  />
+                  <label htmlFor="trust_agree" className="font-body text-[11px] leading-tight text-amber-900 cursor-pointer select-none">
+                    I agree to trade skills strictly on a trust basis without money.
+                  </label>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    id="address_agree"
+                    checked={addressMatchAgreement}
+                    onChange={(e) => setAddressMatchAgreement(e.target.checked)}
+                    className="w-4 h-4 text-primary rounded border-amber-300 focus:ring-primary mt-0.5"
+                  />
+                  <label htmlFor="address_agree" className="font-body text-[11px] leading-tight text-amber-900 cursor-pointer select-none">
+                    I verify my neighborhood address matches my GPS location.
+                  </label>
+                </div>
+
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    id="skills_agree"
+                    checked={skillAuthenticityAgreement}
+                    onChange={(e) => setSkillAuthenticityAgreement(e.target.checked)}
+                    className="w-4 h-4 text-primary rounded border-amber-300 focus:ring-primary mt-0.5"
+                  />
+                  <label htmlFor="skills_agree" className="font-body text-[11px] leading-tight text-amber-900 cursor-pointer select-none">
+                    I confirm I possess the skills I offer to teach.
+                  </label>
+                </div>
+              </div>
+
+              {/* Radios for Preference */}
+              <div className="pt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 border-t border-amber-200/60">
+                <div>
+                  <span className="block font-label text-[10px] font-bold text-amber-800 uppercase tracking-wider mb-1.5">
+                    Preferred Mode of Bartering
+                  </span>
+                  <div className="space-y-1">
+                    {['in_person', 'online', 'either'].map(mode => (
+                      <div key={mode} className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="barterPreference"
+                          id={`pref_${mode}`}
+                          value={mode}
+                          checked={barterPreference === mode}
+                          onChange={(e) => setBarterPreference(e.target.value)}
+                          className="w-3.5 h-3.5 text-primary border-amber-300 focus:ring-primary"
+                        />
+                        <label htmlFor={`pref_${mode}`} className="font-body text-[11px] text-amber-900 capitalize cursor-pointer">
+                          {mode.replace('_', ' ')}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block font-label text-[10px] font-bold text-amber-800 uppercase tracking-wider mb-1.5">
+                    Neighborhood Status
+                  </span>
+                  <div className="space-y-1">
+                    {['resident', 'worker', 'visitor'].map(status => (
+                      <div key={status} className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="neighborhoodStatus"
+                          id={`status_${status}`}
+                          value={status}
+                          checked={neighborhoodStatus === status}
+                          onChange={(e) => setNeighborhoodStatus(e.target.value)}
+                          className="w-3.5 h-3.5 text-primary border-amber-300 focus:ring-primary"
+                        />
+                        <label htmlFor={`status_${status}`} className="font-body text-[11px] text-amber-900 capitalize cursor-pointer">
+                          {status}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Verification Type Radio */}
+              <div className="pt-2 border-t border-amber-200/60">
+                <span className="block font-label text-[10px] font-bold text-amber-800 uppercase tracking-wider mb-1.5">
+                  Profile Verification Type
+                </span>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {[
+                    { id: 'government_id', label: 'Government ID' },
+                    { id: 'community_reference', label: 'Community Reference' },
+                    { id: 'self_declared', label: 'Self-Declared (Unverified)' }
+                  ].map(item => (
+                    <div key={item.id} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="verificationType"
+                        id={`ver_${item.id}`}
+                        value={item.id}
+                        checked={verificationType === item.id}
+                        onChange={(e) => setVerificationType(e.target.value)}
+                        className="w-3.5 h-3.5 text-primary border-amber-300 focus:ring-primary"
+                      />
+                      <label htmlFor={`ver_${item.id}`} className="font-body text-[11px] text-amber-900 cursor-pointer">
+                        {item.label}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div>

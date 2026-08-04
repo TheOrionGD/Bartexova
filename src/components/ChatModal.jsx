@@ -5,8 +5,9 @@ import { joinTradeRoom, sendChatMessage, subscribeToMessages } from '../services
 import { X, Send, Repeat, MessageCircle } from 'lucide-react';
 
 export default function ChatModal() {
-  const { activeChatTrade, closeChat, userProfile } = useStore();
+  const { activeChatTrade, closeChat, userProfile, trades } = useStore();
   const [messages, setMessages] = useState([]);
+  const [dismissedSuggestion, setDismissedSuggestion] = useState(false);
   const [inputText, setInputText] = useState('');
   const messagesEndRef = useRef(null);
 
@@ -15,6 +16,15 @@ export default function ChatModal() {
   const isUserA = activeChatTrade.isUserA || activeChatTrade.userA === userProfile._id;
   const partnerDetails = isUserA ? activeChatTrade.userBDetails : activeChatTrade.userADetails;
   const partnerName = partnerDetails?.name || 'Trade Partner';
+  const partnerId = isUserA ? activeChatTrade.userB : activeChatTrade.userA;
+
+  const hasPriorCompletedTrade = trades && trades.some(t =>
+    t.status === 'completed' &&
+    ((t.userA === userProfile._id && t.userB === partnerId) ||
+     (t.userA === partnerId && t.userB === userProfile._id))
+  );
+
+  const showSuggestion = !hasPriorCompletedTrade && !dismissedSuggestion;
 
   useEffect(() => {
     const tradeId = activeChatTrade._id;
@@ -79,6 +89,24 @@ export default function ChatModal() {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {showSuggestion && (
+          <div className="bg-amber-50 p-3 border-b border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+            <span className="text-sm">🛡️</span>
+            <div className="flex-1">
+              <p className="font-semibold">Safety Suggestion</p>
+              <p className="text-[11px] mt-0.5 font-body">
+                This is your first trade with {partnerName}. For safety, we recommend meeting in a public spot like a local cafe, library, or community center.
+              </p>
+            </div>
+            <button
+              onClick={() => setDismissedSuggestion(true)}
+              className="text-amber-700 hover:text-amber-900 font-bold px-1"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* Message Feed */}
         <div className="flex-1 p-4 overflow-y-auto bg-surface-container-low space-y-3">

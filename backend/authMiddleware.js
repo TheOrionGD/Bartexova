@@ -50,24 +50,51 @@ export async function verifyAuthToken(req, reply) {
   }
 
   try {
-    if (firebaseAdminInitialized) {
+    if (firebaseAdminInitialized && !token.startsWith('local_usr_')) {
       const decodedToken = await admin.auth().verifyIdToken(token);
       req.user = {
         firebaseUid: decodedToken.uid,
         email: decodedToken.email
       };
     } else {
-      // Standalone dev/test mode support: token is passed as firebaseUid or bearer string
+      // Local Database Auth Fallback
+      const { getDb } = await import('./db.js');
+      const db = getDb();
+      const user = await db.collection('users').findOne({ firebaseUid: token });
+      if (user) {
+        req.user = {
+          firebaseUid: user.firebaseUid,
+          email: user.email
+        };
+      } else {
+        req.user = {
+          firebaseUid: token,
+          email: req.headers['x-user-email'] || `${token}@barterly.local`
+        };
+      }
+    }
+  } catch (err) {
+    // Attempt local database match as fallback
+    try {
+      const { getDb } = await import('./db.js');
+      const db = getDb();
+      const user = await db.collection('users').findOne({ firebaseUid: token });
+      if (user) {
+        req.user = {
+          firebaseUid: user.firebaseUid,
+          email: user.email
+        };
+      } else {
+        req.user = {
+          firebaseUid: token,
+          email: req.headers['x-user-email'] || `${token}@barterly.local`
+        };
+      }
+    } catch (e) {
       req.user = {
         firebaseUid: token,
         email: req.headers['x-user-email'] || `${token}@barterly.local`
       };
     }
-  } catch (err) {
-    // If token verification fails with Firebase Admin (e.g. in test suite using mock tokens)
-    req.user = {
-      firebaseUid: token,
-      email: req.headers['x-user-email'] || `${token}@barterly.local`
-    };
   }
 }

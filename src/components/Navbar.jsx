@@ -23,80 +23,32 @@ export default function Navbar() {
               BARTER<span className="text-primary">LY</span>
             </span>
             <span className="block text-[9px] font-label text-secondary uppercase tracking-widest leading-none">
-              Direct Skill Swapping
+              Direct Skill Trading
             </span>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
+        {/* User profile mini info and logout */}
         {userProfile && (
-          <nav className="flex items-center gap-1 sm:gap-2">
-            <button
-              onClick={() => setActiveTab('browse')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-btn font-label text-xs sm:text-sm font-bold border-2 transition-all ${
-                activeTab === 'browse'
-                  ? 'bg-on-surface text-white border-on-surface shadow-[2px_2px_0px_#b60100]'
-                  : 'bg-white text-on-surface border-transparent hover:border-on-surface'
-              }`}
-            >
-              <Compass className="w-4 h-4" />
-              <span className="hidden sm:inline">Browse</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('matches')}
-              className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-btn font-label text-xs sm:text-sm font-bold border-2 transition-all ${
-                activeTab === 'matches'
-                  ? 'bg-primary text-white border-on-surface shadow-[2px_2px_0px_#1b1b1b]'
-                  : 'bg-white text-on-surface border-transparent hover:border-on-surface'
-              }`}
-            >
-              <Sparkles className="w-4 h-4 text-amber-300 fill-amber-300" />
-              <span>Matches</span>
-              {matches.length > 0 && (
-                <span className="bg-amber-400 text-on-surface text-[10px] font-extrabold px-1.5 py-0.2 rounded-full border border-on-surface ml-0.5">
-                  {matches.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab('trades')}
-              className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-btn font-label text-xs sm:text-sm font-bold border-2 transition-all ${
-                activeTab === 'trades'
-                  ? 'bg-on-surface text-white border-on-surface shadow-[2px_2px_0px_#b60100]'
-                  : 'bg-white text-on-surface border-transparent hover:border-on-surface'
-              }`}
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>Trades</span>
-              {activeTradesCount > 0 && (
-                <span className="bg-primary text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full ml-0.5">
-                  {activeTradesCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab('profile')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-btn font-label text-xs sm:text-sm font-bold border-2 transition-all ${
-                activeTab === 'profile'
-                  ? 'bg-on-surface text-white border-on-surface shadow-[2px_2px_0px_#b60100]'
-                  : 'bg-white text-on-surface border-transparent hover:border-on-surface'
-              }`}
-            >
-              <User className="w-4 h-4" />
-              <span className="hidden sm:inline">Profile</span>
-            </button>
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex flex-col items-end">
+              <span className="text-xs font-label font-bold text-on-surface leading-tight">
+                {userProfile.name}
+              </span>
+              <span className="text-[9px] font-label text-primary font-bold tracking-wider leading-none">
+                {userProfile.badge || 'Completed Profile'}
+              </span>
+            </div>
 
             <button
               onClick={logout}
               title="Sign Out"
-              className="p-1.5 text-secondary hover:text-primary transition-colors ml-1"
+              className="btn-secondary px-3 py-1.5 rounded-btn font-label font-bold text-xs uppercase tracking-wide flex items-center gap-1.5"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5 text-primary" />
+              <span>Logout</span>
             </button>
-          </nav>
+          </div>
         )}
       </div>
     </header>

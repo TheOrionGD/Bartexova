@@ -108,7 +108,7 @@ export default function TradesPage() {
               <MessageSquare className="w-10 h-10 text-outline mx-auto mb-2 opacity-50" />
               <h3 className="font-headline font-bold text-base text-on-surface">No Trades Found</h3>
               <p className="text-xs text-secondary mt-1">
-                Propose a trade from the Browse marketplace or Matches tab to start swapping!
+                Propose a trade from the Browse marketplace or Matches tab to start trading!
               </p>
             </div>
           ) : (

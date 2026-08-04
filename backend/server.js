@@ -5,10 +5,14 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import admin from 'firebase-admin';
+import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 import { connectDb, getDb, ObjectId, recalculateUserReputation } from './db.js';
 import { verifyAuthToken } from './authMiddleware.js';
-import { findTwoSidedMatches } from './matchingEngine.js';
+import { findTwoSidedMatches, findMultiPartyCycles } from './matchingEngine.js';
 import { setupSocketIO } from './socketHandler.js';
+import { resetDatabaseAndSeedMocks, MOCK_PROFILES } from './resetDataAndSeedMocks.js';
+import { getSafeZonesForNeighborhood } from './safeZones.js';
 import {
   userProfileSchema,
   userUpdateSchema,
@@ -17,7 +21,9 @@ import {
   tradeStatusSchema,
   sessionStatusSchema,
   reviewSchema,
-  resolveDisputeSchema
+  resolveDisputeSchema,
+  authSchema,
+  reportSchema
 } from './schemas.js';
 
 const envPath = fs.existsSync('backend/.env') ? 'backend/.env' : '.env';
@@ -145,28 +151,201 @@ fastify.get('/api/config/firebase', async () => {
   };
 });
 
+// --- EMAIL TRANSPORTER ---
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS
+  },
+  tls: {
+    rejectUnauthorized: false
+  }
+});
+
 // --- AUTH & USER PROFILE ROUTES ---
 
-fastify.post('/api/auth/sync', async (req, reply) => {
-  const result = userProfileSchema.safeParse(req.body);
+fastify.get('/api/auth/send-email-otp', async (_req, reply) => {
+  return reply.status(405).send({ error: 'Method Not Allowed. Please send a POST request with { "email": "user@example.com" }.' });
+});
+
+fastify.post('/api/auth/send-email-otp', async (req, reply) => {
+  const { email } = req.body;
+  if (!email || !email.includes('@')) {
+    return reply.status(400).send({ error: 'Valid email is required' });
+  }
+
+  const otp = Math.floor(1000000 + Math.random() * 9000000).toString(); // 7 digit
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+  const db = getDb();
+
+  // Fetch user name if available for personalized greeting
+  const existingUser = await db.collection('users').findOne({ email });
+  const recipientName = existingUser?.name || email.split('@')[0] || 'User';
+
+  await db.collection('otps').updateOne(
+    { email },
+    { $set: { otp, expiresAt, email } },
+    { upsert: true }
+  );
+
+  console.log(`\n========================================`);
+  console.log(`[Barterly OTP Dispatch] Target: ${email} | Code: ${otp}`);
+  console.log(`========================================\n`);
+
+  const mailOptions = {
+    from: `"Barterly Team" <${process.env.SMTP_USER || 'no-reply@barterly.org'}>`,
+    to: email,
+    subject: 'Your Barterly Verification OTP',
+    text: `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is:\n\n    ${otp}\n\nThis code is valid for 10 minutes. Please do not share this code with anyone.\n\nIf you didn't request this code, please ignore this email or contact our support team.\n\nThanks,\nBarterly Team`
+  };
+
+  try {
+    if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+      await transporter.sendMail(mailOptions);
+      console.log(`[Barterly OTP] Email delivered via SMTP to ${email}`);
+    } else {
+      console.log(`[Barterly OTP] SMTP credentials not set. Using dev console fallback.`);
+    }
+    return { success: true, message: 'OTP sent successfully', devOtp: otp };
+  } catch (error) {
+    console.error('[Barterly OTP Error] Error sending email via SMTP:', error.message);
+    // Dev fallback response so local testing is unblocked even if Gmail SMTP fails
+    return { success: true, message: 'OTP generated (Dev fallback active)', devOtp: otp };
+  }
+});
+
+fastify.post('/api/auth/verify-email-otp', async (req, reply) => {
+  const { email, otp } = req.body;
+  if (!email || !otp) {
+    return reply.status(400).send({ error: 'Email and OTP are required' });
+  }
+
+  const db = getDb();
+  const otpRecord = await db.collection('otps').findOne({ email, otp });
+
+  if (!otpRecord) {
+    return reply.status(401).send({ error: 'Invalid OTP' });
+  }
+
+  if (new Date() > otpRecord.expiresAt) {
+    return reply.status(401).send({ error: 'OTP has expired' });
+  }
+
+  // Delete the used OTP
+  await db.collection('otps').deleteOne({ _id: otpRecord._id });
+
+  // Login or Register user
+  let user = await db.collection('users').findOne({ email });
+
+  if (!user) {
+    const firebaseUid = 'local_usr_otp_' + crypto.randomBytes(8).toString('hex');
+    const newDoc = {
+      firebaseUid,
+      name: email.split('@')[0],
+      email,
+      neighborhood: 'Pending Onboarding',
+      bio: '',
+      skillsOffered: [],
+      skillsWanted: [],
+      averageRating: 5.0,
+      completedTradeCount: 0,
+      noShowRate: 0.0,
+      createdAt: new Date()
+    };
+    const res = await db.collection('users').insertOne(newDoc);
+    user = { _id: res.insertedId, ...newDoc };
+  }
+
+  return { success: true, token: user.firebaseUid, user };
+});
+
+
+// Local Register (Data-driven MongoDB Auth Fallback)
+fastify.post('/api/auth/register', async (req, reply) => {
+  const result = authSchema.safeParse(req.body);
   if (!result.success) {
     return reply.status(400).send({ error: 'Validation failed', details: result.error.format() });
   }
 
-  const { firebaseUid, name, email, neighborhood, bio, skillsOffered, skillsWanted } = result.data;
+  const { email, password } = result.data;
   const db = getDb();
 
-  let user = await db.collection('users').findOne({ firebaseUid });
+  const existingUser = await db.collection('users').findOne({ email });
+  if (existingUser) {
+    return reply.status(400).send({ error: 'Email already registered. Please login.' });
+  }
+
+  const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
+  const firebaseUid = 'local_usr_' + crypto.randomBytes(8).toString('hex');
+
+  const newDoc = {
+    firebaseUid,
+    name: email.split('@')[0],
+    email,
+    passwordHash,
+    neighborhood: 'Pending Onboarding',
+    bio: '',
+    skillsOffered: [],
+    skillsWanted: [],
+    averageRating: 5.0,
+    completedTradeCount: 0,
+    noShowRate: 0.0,
+    createdAt: new Date()
+  };
+
+  const res = await db.collection('users').insertOne(newDoc);
+  const user = { _id: res.insertedId, ...newDoc };
+  delete user.passwordHash;
+
+  return { success: true, token: firebaseUid, user };
+});
+
+// Local Login (Data-driven MongoDB Auth Fallback)
+fastify.post('/api/auth/login', async (req, reply) => {
+  const result = authSchema.safeParse(req.body);
+  if (!result.success) {
+    return reply.status(400).send({ error: 'Validation failed', details: result.error.format() });
+  }
+
+  const { email, password } = result.data;
+  const db = getDb();
+
+  const passwordHash = crypto.createHash('sha256').update(password).digest('hex');
+  const user = await db.collection('users').findOne({ email, passwordHash });
 
   if (!user) {
+    return reply.status(401).send({ error: 'Invalid email or password' });
+  }
+
+  delete user.passwordHash;
+  return { success: true, token: user.firebaseUid, user };
+});
+
+// Local Google Fallback Linkage / Onboarding bypass
+fastify.post('/api/auth/google-fallback', async (req, reply) => {
+  const email = req.body?.email;
+  if (!email || !email.includes('@')) {
+    return reply.status(400).send({ error: 'Valid Google email is required' });
+  }
+
+  const db = getDb();
+  let user = await db.collection('users').findOne({ email });
+
+  if (!user) {
+    const firebaseUid = 'local_usr_google_' + crypto.randomBytes(8).toString('hex');
     const newDoc = {
       firebaseUid,
-      name,
+      name: email.split('@')[0],
       email,
-      neighborhood,
-      bio: bio || '',
-      skillsOffered,
-      skillsWanted,
+      neighborhood: 'Pending Onboarding',
+      bio: '',
+      skillsOffered: [],
+      skillsWanted: [],
+      emailVerified: true,
+      googleLinked: true,
+      googleEmail: email.trim().toLowerCase(),
       averageRating: 5.0,
       completedTradeCount: 0,
       noShowRate: 0.0,
@@ -176,26 +355,192 @@ fastify.post('/api/auth/sync', async (req, reply) => {
     user = { _id: res.insertedId, ...newDoc };
   } else {
     await db.collection('users').updateOne(
-      { firebaseUid },
-      { $set: { name, neighborhood, bio: bio || '', skillsOffered, skillsWanted } }
+      { _id: user._id },
+      { $set: { emailVerified: true, googleLinked: true, googleEmail: email.trim().toLowerCase() } }
     );
-    user = await db.collection('users').findOne({ firebaseUid });
+    user.emailVerified = true;
+    user.googleLinked = true;
+    user.googleEmail = email.trim().toLowerCase();
   }
 
+  delete user.passwordHash;
+  return { success: true, token: user.firebaseUid, user };
+});
+
+fastify.post('/api/auth/sync', async (req, reply) => {
+  const result = userProfileSchema.safeParse(req.body);
+  if (!result.success) {
+    return reply.status(400).send({ error: 'Validation failed', details: result.error.format() });
+  }
+
+  const {
+    firebaseUid, name, email, neighborhood, bio, skillsOffered, skillsWanted,
+    latitude, longitude, isAndroidDevice,
+    trustAgreement, addressMatchAgreement, skillAuthenticityAgreement,
+    barterPreference, neighborhoodStatus, verificationType, badge,
+    phoneNumber, phoneVerified, emailVerified, profilePhotoUrl, blockedUsers, idVerified, idVerifiedAt
+  } = result.data;
+  const db = getDb();
+
+  let user = await db.collection('users').findOne({
+    $or: [
+      { firebaseUid },
+      { email }
+    ]
+  });
+
+  const profileData = {
+    firebaseUid,
+    name,
+    email,
+    neighborhood,
+    bio: bio || '',
+    skillsOffered,
+    skillsWanted,
+    latitude: latitude ?? null,
+    longitude: longitude ?? null,
+    isAndroidDevice: !!isAndroidDevice,
+    trustAgreement: !!trustAgreement,
+    addressMatchAgreement: !!addressMatchAgreement,
+    skillAuthenticityAgreement: !!skillAuthenticityAgreement,
+    barterPreference: barterPreference ?? null,
+    neighborhoodStatus: neighborhoodStatus ?? null,
+    verificationType: verificationType ?? null,
+    badge: badge ?? null,
+    phoneNumber: phoneNumber ?? null,
+    phoneVerified: req.body.phoneVerified !== undefined ? !!req.body.phoneVerified : (user?.phoneVerified ?? false),
+    emailVerified: req.body.emailVerified !== undefined ? !!req.body.emailVerified : (user?.emailVerified ?? false),
+    googleLinked: req.body.googleLinked !== undefined ? !!req.body.googleLinked : (user?.googleLinked ?? false),
+    googleEmail: req.body.googleEmail !== undefined ? req.body.googleEmail : (user?.googleEmail ?? null),
+    profilePhotoUrl: profilePhotoUrl ?? null,
+    blockedUsers: blockedUsers || [],
+    idVerified: !!idVerified,
+    idVerifiedAt: idVerifiedAt ?? null
+  };
+
+  if (!user) {
+    const newDoc = {
+      ...profileData,
+      averageRating: 5.0,
+      completedTradeCount: 0,
+      noShowRate: 0.0,
+      createdAt: new Date()
+    };
+    const res = await db.collection('users').insertOne(newDoc);
+    user = { _id: res.insertedId, ...newDoc };
+  } else {
+    await db.collection('users').updateOne(
+      { _id: user._id },
+      { $set: profileData }
+    );
+    user = await db.collection('users').findOne({ _id: user._id });
+  }
+
+  delete user.passwordHash;
   return { success: true, user };
+});
+
+fastify.post('/api/users/verify-email', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const { otp } = req.body;
+  const email = req.user.email;
+
+  if (!email || !otp) {
+    return reply.status(400).send({ error: 'OTP is required' });
+  }
+
+  const db = getDb();
+  const otpRecord = await db.collection('otps').findOne({ email, otp });
+
+  if (!otpRecord) {
+    return reply.status(401).send({ error: 'Invalid OTP' });
+  }
+
+  if (new Date() > otpRecord.expiresAt) {
+    return reply.status(401).send({ error: 'OTP has expired' });
+  }
+
+  // Delete the used OTP
+  await db.collection('otps').deleteOne({ _id: otpRecord._id });
+
+  // Update user profile
+  await db.collection('users').updateOne(
+    { email },
+    { $set: { emailVerified: true } }
+  );
+
+  return { success: true };
+});
+
+fastify.post('/api/users/link-google', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const { googleEmail } = req.body;
+  const userEmail = req.user.email;
+
+  if (!googleEmail || !googleEmail.includes('@')) {
+    return reply.status(400).send({ error: 'Valid Google email is required to link account.' });
+  }
+
+  if (googleEmail.trim().toLowerCase() !== userEmail.trim().toLowerCase()) {
+    return reply.status(400).send({
+      error: `Google account email (${googleEmail}) does not match your Barterly account email (${userEmail}). Account emails must match so you can log in with Google in the future.`
+    });
+  }
+
+  const db = getDb();
+  const currentUser = await db.collection('users').findOne({
+    $or: [
+      { firebaseUid: req.user.firebaseUid },
+      { email: userEmail }
+    ]
+  });
+
+  if (!currentUser) {
+    return reply.status(404).send({ error: 'User profile not found' });
+  }
+
+  await db.collection('users').updateOne(
+    { _id: currentUser._id },
+    {
+      $set: {
+        googleLinked: true,
+        emailVerified: true,
+        googleEmail: googleEmail.trim().toLowerCase()
+      }
+    }
+  );
+
+  const updatedUser = await db.collection('users').findOne({ _id: currentUser._id });
+  delete updatedUser.passwordHash;
+
+  return { success: true, message: 'Google account linked successfully!', user: updatedUser };
 });
 
 fastify.get('/api/users/me', { preHandler: verifyAuthToken }, async (req, reply) => {
   const db = getDb();
-  const user = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  let user = await db.collection('users').findOne({
+    $or: [
+      { firebaseUid: req.user.firebaseUid },
+      { email: req.user.email }
+    ]
+  });
+
   if (!user) {
     return reply.status(404).send({ error: 'User profile not found' });
   }
 
+  // Link/sync firebaseUid if it changed (e.g. logging in via Google instead of Email/Password)
+  if (user.firebaseUid !== req.user.firebaseUid) {
+    await db.collection('users').updateOne(
+      { _id: user._id },
+      { $set: { firebaseUid: req.user.firebaseUid } }
+    );
+    user.firebaseUid = req.user.firebaseUid;
+  }
+
   // Recalculate and update denormalized stats
   const updatedStats = await recalculateUserReputation(db, user._id.toString());
-  const freshUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  const freshUser = await db.collection('users').findOne({ _id: user._id });
 
+  delete freshUser.passwordHash;
   return {
     ...freshUser,
     ...updatedStats
@@ -209,14 +554,66 @@ fastify.put('/api/users/profile', { preHandler: verifyAuthToken }, async (req, r
   }
 
   const db = getDb();
-  const { name, neighborhood, bio, skillsOffered, skillsWanted } = result.data;
+  const {
+    name, neighborhood, bio, skillsOffered, skillsWanted,
+    latitude, longitude, isAndroidDevice,
+    trustAgreement, addressMatchAgreement, skillAuthenticityAgreement,
+    barterPreference, neighborhoodStatus, verificationType, badge,
+    phoneNumber, phoneVerified, emailVerified, profilePhotoUrl, blockedUsers, idVerified, idVerifiedAt
+  } = result.data;
+
+  const existingUser = await db.collection('users').findOne({
+    $or: [
+      { firebaseUid: req.user.firebaseUid },
+      { email: req.user.email }
+    ]
+  });
+
+  const updateData = {
+    name,
+    neighborhood,
+    bio: bio || '',
+    skillsOffered,
+    skillsWanted,
+    latitude: latitude ?? null,
+    longitude: longitude ?? null,
+    isAndroidDevice: !!isAndroidDevice,
+    trustAgreement: !!trustAgreement,
+    addressMatchAgreement: !!addressMatchAgreement,
+    skillAuthenticityAgreement: !!skillAuthenticityAgreement,
+    barterPreference: barterPreference ?? null,
+    neighborhoodStatus: neighborhoodStatus ?? null,
+    verificationType: verificationType ?? null,
+    badge: badge ?? null,
+    phoneNumber: phoneNumber ?? null,
+    phoneVerified: req.body.phoneVerified !== undefined ? !!req.body.phoneVerified : (existingUser?.phoneVerified ?? false),
+    emailVerified: req.body.emailVerified !== undefined ? !!req.body.emailVerified : (existingUser?.emailVerified ?? false),
+    googleLinked: req.body.googleLinked !== undefined ? !!req.body.googleLinked : (existingUser?.googleLinked ?? false),
+    googleEmail: req.body.googleEmail !== undefined ? req.body.googleEmail : (existingUser?.googleEmail ?? null),
+    profilePhotoUrl: profilePhotoUrl ?? null,
+    blockedUsers: blockedUsers || [],
+    idVerified: req.body.idVerified !== undefined ? !!req.body.idVerified : (existingUser?.idVerified ?? false),
+    idVerifiedAt: idVerifiedAt ?? null
+  };
 
   await db.collection('users').updateOne(
-    { firebaseUid: req.user.firebaseUid },
-    { $set: { name, neighborhood, bio: bio || '', skillsOffered, skillsWanted } }
+    {
+      $or: [
+        { firebaseUid: req.user.firebaseUid },
+        { email: req.user.email }
+      ]
+    },
+    { $set: updateData }
   );
 
-  const updatedUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  const updatedUser = await db.collection('users').findOne({
+    $or: [
+      { firebaseUid: req.user.firebaseUid },
+      { email: req.user.email }
+    ]
+  });
+
+  delete updatedUser.passwordHash;
   return { success: true, user: updatedUser };
 });
 
@@ -243,16 +640,146 @@ fastify.post('/api/users/fcm-token', { preHandler: verifyAuthToken }, async (req
   return { success: true, fcmToken };
 });
 
+// --- TRUST GATING HELPERS & COMPLIANCE ENDPOINTS ---
+
+async function verifyTrustGating(db, userUidOrId) {
+  const user = await db.collection('users').findOne({
+    $or: [
+      { firebaseUid: userUidOrId },
+      { _id: userUidOrId.toString() },
+      ...(ObjectId.isValid(userUidOrId) ? [{ _id: new ObjectId(userUidOrId) }] : [])
+    ]
+  });
+
+  if (!user) {
+    return { verified: false, reason: 'Profile not found.' };
+  }
+
+  if (!user.emailVerified) {
+    return { verified: false, reason: 'Email OTP Verification is required before committing to trades.' };
+  }
+
+  if (!user.profilePhotoUrl || user.profilePhotoUrl.trim() === '') {
+    return { verified: false, reason: 'A profile photo is required before committing to trades.' };
+  }
+
+  if (!user.bio || user.bio.trim() === '') {
+    return { verified: false, reason: 'A non-empty profile bio is required before committing to trades.' };
+  }
+
+  if (!user.skillsOffered || user.skillsOffered.length === 0) {
+    return { verified: false, reason: 'You must offer at least one skill listing before committing to trades.' };
+  }
+
+  return { verified: true };
+}
+
+// Block a User
+fastify.post('/api/users/:id/block', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const targetId = req.params.id;
+  const db = getDb();
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
+
+  // Update blockedUsers array atomically
+  await db.collection('users').updateOne(
+    { _id: currentUser._id },
+    { $addToSet: { blockedUsers: targetId.toString() } }
+  );
+
+  return { success: true, blockedUserId: targetId };
+});
+
+// Report a User
+fastify.post('/api/users/:id/report', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const targetId = req.params.id;
+  const result = reportSchema.safeParse({ ...req.body, reportedUserId: targetId });
+  if (!result.success) {
+    return reply.status(400).send({ error: 'Validation failed', details: result.error.format() });
+  }
+
+  const { reason, description } = result.data;
+  const db = getDb();
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
+
+  const reportDoc = {
+    _id: new ObjectId().toString(),
+    reporterId: currentUser._id.toString(),
+    reportedUserId: targetId.toString(),
+    reason,
+    description,
+    createdAt: new Date()
+  };
+
+  await db.collection('reports').insertOne(reportDoc);
+
+  return { success: true, report: reportDoc };
+});
+
+// Administrative Endpoint to Purge Data & Re-seed Mock Profiles
+fastify.post('/api/admin/reset-data', async (_req, reply) => {
+  try {
+    await resetDatabaseAndSeedMocks();
+    return { success: true, message: 'All user data purged from MongoDB & Firebase Auth. Mock profiles re-seeded successfully.' };
+  } catch (err) {
+    return reply.status(500).send({ error: 'Reset failed', details: err.message });
+  }
+});
+
+// Verified Safe Public Meetup Zones Endpoint
+fastify.get('/api/safe-zones/:neighborhood', async (req, reply) => {
+  const { neighborhood } = req.params;
+  const zones = getSafeZonesForNeighborhood(neighborhood);
+  return { neighborhood, zones };
+});
+
+// AI Skill Trade Agenda Assistant Endpoint
+fastify.post('/api/ai/suggest-agenda', async (req, reply) => {
+  const { skillOffered, skillRequested } = req.body || {};
+  const topicA = skillOffered || 'Skill Trade';
+  const topicB = skillRequested || 'Skill Exchange';
+
+  const agenda = {
+    suggestedDuration: '60 minutes (30 mins per skill)',
+    part1: `00:00 - 00:30 | ${topicA} Instruction & Live Practice`,
+    part2: `00:30 - 01:00 | ${topicB} Instruction & Feedback`,
+    preparationTips: [
+      'Bring a notebook or digital device for taking notes',
+      'Choose a quiet, verified safe meetup location or video room',
+      'Prepare 2-3 specific learning goals before starting'
+    ]
+  };
+
+  return { success: true, agenda };
+});
+
 // --- BROWSE & MATCHING ROUTES ---
 
-fastify.get('/api/browse', async (req, reply) => {
-  const { neighborhood, category, search } = req.query;
+fastify.get('/api/browse', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const { neighborhood, category, search, minRating } = req.query;
   const db = getDb();
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  const requesterId = currentUser ? currentUser._id.toString() : null;
+  const requesterBlocked = currentUser?.blockedUsers || [];
 
   let query = {};
   if (neighborhood) query.neighborhood = neighborhood;
 
   let users = await db.collection('users').find(query).toArray();
+
+  // Exclude current user and apply mutual blocks check
+  if (requesterId) {
+    users = users.filter(u => {
+      if (u._id.toString() === requesterId) return false;
+      const isBlockedByMe = requesterBlocked.includes(u._id.toString());
+      const hasBlockedMe = u.blockedUsers && u.blockedUsers.includes(requesterId);
+      return !isBlockedByMe && !hasBlockedMe;
+    });
+  }
 
   if (category) {
     users = users.filter(u =>
@@ -271,6 +798,11 @@ fastify.get('/api/browse', async (req, reply) => {
     );
   }
 
+  if (minRating) {
+    const minR = parseFloat(minRating);
+    users = users.filter(u => (u.averageRating !== undefined ? u.averageRating : 5.0) >= minR);
+  }
+
   return { users };
 });
 
@@ -282,10 +814,20 @@ fastify.get('/api/matches', { preHandler: verifyAuthToken }, async (req, reply) 
     return reply.status(404).send({ error: 'Current user not found' });
   }
 
-  const allUsers = await db.collection('users').find({}).toArray();
-  const matches = findTwoSidedMatches(currentUser, allUsers);
+  const currentId = currentUser._id.toString();
 
-  return { matches, totalMatches: matches.length };
+  // Apply mutual block check before running matching engine
+  let allUsers = await db.collection('users').find({}).toArray();
+  allUsers = allUsers.filter(u => {
+    const isBlockedByMe = currentUser.blockedUsers && currentUser.blockedUsers.includes(u._id.toString());
+    const hasBlockedMe = u.blockedUsers && u.blockedUsers.includes(currentId);
+    return !isBlockedByMe && !hasBlockedMe;
+  });
+
+  const matches = findTwoSidedMatches(currentUser, allUsers);
+  const chainMatches = findMultiPartyCycles(currentUser, allUsers);
+
+  return { matches, chainMatches, totalMatches: matches.length + chainMatches.length };
 });
 
 // --- TRADE PROPOSAL, SCHEDULING & SESSIONS ROUTES ---
@@ -298,10 +840,22 @@ fastify.post('/api/trades', { preHandler: verifyAuthToken }, async (req, reply) 
   }
 
   const db = getDb();
+  const { targetUserId, offeredByMe, requestedFromTarget, scheduledAt, recurring } = result.data;
+
+  // Gate check for Proposer (User A)
+  const trustCheckA = await verifyTrustGating(db, req.user.firebaseUid);
+  if (!trustCheckA.verified) {
+    return reply.status(403).send({ error: `Forbidden: ${trustCheckA.reason}` });
+  }
+
+  // Gate check for Target partner (User B)
+  const trustCheckB = await verifyTrustGating(db, targetUserId);
+  if (!trustCheckB.verified) {
+    return reply.status(403).send({ error: `Forbidden: Trade partner verification incomplete. ${trustCheckB.reason}` });
+  }
+
   const userA = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
   if (!userA) return reply.status(404).send({ error: 'User profile not found' });
-
-  const { targetUserId, offeredByMe, requestedFromTarget, scheduledAt, recurring } = result.data;
   
   const userB = await db.collection('users').findOne({
     $or: [
@@ -392,6 +946,26 @@ fastify.put('/api/trades/:id/status', { preHandler: verifyAuthToken }, async (re
 
   const { status } = result.data;
   const db = getDb();
+
+  if (status === 'accepted') {
+    const trade = await db.collection('trades').findOne(idQuery(tradeId));
+    if (!trade) {
+      return reply.status(404).send({ error: 'Trade not found' });
+    }
+    const userA = await db.collection('users').findOne(idQuery(trade.userA));
+    const userB = await db.collection('users').findOne(idQuery(trade.userB));
+    const nameA = userA ? userA.name : 'User A';
+    const nameB = userB ? userB.name : 'User B';
+
+    const trustCheckA = await verifyTrustGating(db, trade.userA);
+    if (!trustCheckA.verified) {
+      return reply.status(403).send({ error: `Forbidden: ${nameA}'s profile verification is incomplete. ${trustCheckA.reason}` });
+    }
+    const trustCheckB = await verifyTrustGating(db, trade.userB);
+    if (!trustCheckB.verified) {
+      return reply.status(403).send({ error: `Forbidden: ${nameB}'s profile verification is incomplete. ${trustCheckB.reason}` });
+    }
+  }
 
   const updateFields = { status };
   if (status === 'completed') {
@@ -514,11 +1088,71 @@ fastify.put('/api/sessions/:id/status', { preHandler: verifyAuthToken }, async (
 
   const updatedSession = await db.collection('trade_sessions').findOne(idQuery(sessionId));
 
+  // If session marked completed, award +1.0 Time Credit to both participants & update reputation
+  if (status === 'completed') {
+    const awardLedgerItem = {
+      type: 'trade_completion',
+      description: 'Completed 1-on-1 skill trade session',
+      amount: 1.0,
+      sessionId,
+      date: new Date()
+    };
+
+    await db.collection('users').updateOne(
+      idQuery(parentTrade.userA),
+      {
+        $inc: { timeCredits: 1.0 },
+        $push: { creditLedger: awardLedgerItem }
+      }
+    );
+    await db.collection('users').updateOne(
+      idQuery(parentTrade.userB),
+      {
+        $inc: { timeCredits: 1.0 },
+        $push: { creditLedger: awardLedgerItem }
+      }
+    );
+  }
+
   // Fetch parent trade to recalculate reputation for both parties
   await recalculateUserReputation(db, parentTrade.userA);
   await recalculateUserReputation(db, parentTrade.userB);
 
   return { success: true, session: updatedSession };
+});
+
+// iCal .ics Calendar Export Endpoint for Trade Sessions
+fastify.get('/api/sessions/:id/calendar-ics', async (req, reply) => {
+  const sessionId = req.params.id;
+  const db = getDb();
+  const session = await db.collection('trade_sessions').findOne(idQuery(sessionId));
+  if (!session) return reply.status(404).send({ error: 'Session not found' });
+
+  const parentTrade = await db.collection('trades').findOne(idQuery(session.tradeId));
+  const userA = parentTrade ? await db.collection('users').findOne(idQuery(parentTrade.userA)) : null;
+  const userB = parentTrade ? await db.collection('users').findOne(idQuery(parentTrade.userB)) : null;
+
+  const dt = new Date(session.sessionDate || Date.now());
+  const dtStr = dt.toISOString().replace(/-|:|\.\d+/g, '');
+  const title = `Barterly Trade: ${parentTrade?.offeredByMe || 'Skill Exchange'}`;
+
+  const icsContent = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Barterly Skill Trading Platform//EN',
+    'BEGIN:VEVENT',
+    `SUMMARY:${title}`,
+    `DESCRIPTION:Skill trade session between ${userA?.name || 'Party A'} and ${userB?.name || 'Party B'}`,
+    `DTSTART:${dtStr}`,
+    `DTEND:${dtStr}`,
+    'STATUS:CONFIRMED',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+
+  reply.header('Content-Type', 'text/calendar');
+  reply.header('Content-Disposition', `attachment; filename=barterly-session-${sessionId}.ics`);
+  return reply.send(icsContent);
 });
 
 // Flag Session for Dispute
@@ -619,7 +1253,10 @@ fastify.post('/api/reviews', { preHandler: verifyAuthToken }, async (req, reply)
   const reviewer = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
   if (!reviewer) return reply.status(404).send({ error: 'Reviewer profile not found' });
 
-  const { tradeId, revieweeId, rating, comment } = result.data;
+  const {
+    tradeId, revieweeId, rating, comment,
+    punctuality, skillQuality, communication, highlights, awardedBadge, overallRating, calculatedRating
+  } = result.data;
 
   const trade = await db.collection('trades').findOne(idQuery(tradeId));
   if (!trade) {
@@ -629,18 +1266,43 @@ fastify.post('/api/reviews', { preHandler: verifyAuthToken }, async (req, reply)
     return reply.status(400).send({ error: 'Cannot review trade before completion' });
   }
 
+  // Calculate trade rating mathematically based on sub-ratings & overall stars
+  const pScore = punctuality || 5;
+  const qScore = skillQuality || 5;
+  const cScore = communication || 5;
+  const oScore = overallRating || rating || 5;
+  
+  const derivedRating = calculatedRating
+    ? parseFloat(calculatedRating.toFixed(1))
+    : parseFloat((((pScore + qScore + cScore + oScore) / 4)).toFixed(1));
+
   const reviewDoc = {
     _id: new ObjectId().toString(),
     tradeId,
     reviewerId: reviewer._id.toString(),
     reviewerName: reviewer.name,
     revieweeId: revieweeId.toString(),
-    rating,
+    punctuality: pScore,
+    skillQuality: qScore,
+    communication: cScore,
+    highlights: highlights || [],
+    awardedBadge: awardedBadge || null,
+    overallRating: oScore,
+    calculatedRating: derivedRating,
+    rating: derivedRating,
     comment: comment || '',
     createdAt: new Date()
   };
 
   await db.collection('reviews').insertOne(reviewDoc);
+
+  // If a peer badge was awarded, push to reviewee's peerBadges array
+  if (awardedBadge) {
+    await db.collection('users').updateOne(
+      idQuery(revieweeId),
+      { $addToSet: { peerBadges: awardedBadge } }
+    );
+  }
 
   // Recalculate denormalized reputation for reviewee
   await recalculateUserReputation(db, revieweeId);
@@ -658,6 +1320,32 @@ fastify.get('/api/reviews/:userId', async (req, reply) => {
 
 fastify.get('/api/messages/:tradeId', { preHandler: verifyAuthToken }, async (req, reply) => {
   const db = getDb();
+  
+  const trade = await db.collection('trades').findOne(idQuery(req.params.tradeId));
+  if (!trade) {
+    return reply.status(404).send({ error: 'Trade not found' });
+  }
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) {
+    return reply.status(404).send({ error: 'Current user not found' });
+  }
+  const currentId = currentUser._id.toString();
+
+  if (trade.userA !== currentId && trade.userB !== currentId) {
+    return reply.status(403).send({ error: 'Forbidden: You are not a party to this trade' });
+  }
+
+  const partnerId = trade.userA === currentId ? trade.userB : trade.userA;
+  const partner = await db.collection('users').findOne(idQuery(partnerId));
+  
+  const isBlockedByMe = currentUser.blockedUsers && currentUser.blockedUsers.includes(partnerId);
+  const hasBlockedMe = partner && partner.blockedUsers && partner.blockedUsers.includes(currentId);
+
+  if (isBlockedByMe || hasBlockedMe) {
+    return reply.status(403).send({ error: 'Forbidden: Communication blocked' });
+  }
+
   const messages = await db.collection('messages').find({ tradeId: req.params.tradeId.toString() }).toArray();
   return { messages };
 });
@@ -665,6 +1353,7 @@ fastify.get('/api/messages/:tradeId', { preHandler: verifyAuthToken }, async (re
 // Start Server
 async function start() {
   await connectDb();
+
   try {
     await fastify.listen({ port: PORT, host: '0.0.0.0' });
     console.log(`[Barterly Fastify Server] Running on http://localhost:${PORT}`);

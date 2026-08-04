@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useStore } from './store/useStore';
 import Navbar from './components/Navbar';
+import BottomNav from './components/BottomNav';
 import AuthPage from './pages/AuthPage';
 import BrowsePage from './pages/BrowsePage';
 import MatchesPage from './pages/MatchesPage';
@@ -47,28 +48,24 @@ export default function App() {
       <Navbar />
 
       {/* Main Content Area */}
-      <main className="flex-1 pb-12">
+      <main className="flex-1 pb-28">
         {activeTab === 'browse' && <BrowsePage />}
         {activeTab === 'matches' && <MatchesPage />}
         {activeTab === 'trades' && <TradesPage />}
         {activeTab === 'profile' && <ProfilePage />}
       </main>
 
+      {/* Bottom Floating Navigation */}
+      <BottomNav />
+
       {/* Cross-Promo Card */}
-      <footer className="bg-surface border-t-2 border-on-surface py-4 px-4 text-center text-xs text-secondary mt-auto">
+      <footer className="bg-surface border-t-2 border-on-surface py-4 px-4 text-center text-xs text-secondary mt-auto mb-20 sm:mb-0">
         <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 font-label font-bold text-on-surface">
             <span>BARTERLY</span>
             <span className="text-[10px] text-primary border border-primary px-1.5 rounded">Phase 2 - Scheduling & Reputation</span>
           </div>
 
-          <div className="flex items-center gap-1 text-[11px] bg-red-50 text-red-900 px-3 py-1 rounded border border-red-200">
-            <ShieldAlert className="w-3.5 h-3.5 text-primary" />
-            <span>Looking for safety & emergency coordination?</span>
-            <span className="font-bold underline cursor-pointer ml-1 inline-flex items-center gap-0.5">
-              Check out Connify <ExternalLink className="w-3 h-3" />
-            </span>
-          </div>
         </div>
       </footer>
 

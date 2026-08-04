@@ -12,7 +12,7 @@ import { api } from './api';
 let app = null;
 let auth = null;
 let googleProvider = null;
-let isInitialized = false;
+export let isInitialized = false;
 
 export async function initFirebaseFromBackend() {
   if (isInitialized) return auth;
@@ -38,12 +38,9 @@ export async function loginWithEmail(email, password) {
     const token = await cred.user.getIdToken();
     return { user: cred.user, token };
   }
-  // Standalone Dev / Demo fallback authentication
-  const mockUid = 'usr_' + btoa(email).replace(/=/g, '').toLowerCase().substring(0, 12);
-  return {
-    user: { uid: mockUid, email, displayName: email.split('@')[0] },
-    token: mockUid
-  };
+  // Data-driven fallback local login
+  const res = await api.login(email, password);
+  return { user: res.user, token: res.token };
 }
 
 export async function registerWithEmail(email, password) {
@@ -53,26 +50,22 @@ export async function registerWithEmail(email, password) {
     const token = await cred.user.getIdToken();
     return { user: cred.user, token };
   }
-  const mockUid = 'usr_' + btoa(email).replace(/=/g, '').toLowerCase().substring(0, 12);
-  return {
-    user: { uid: mockUid, email, displayName: email.split('@')[0] },
-    token: mockUid
-  };
+  // Data-driven fallback local registration
+  const res = await api.register(email, password);
+  return { user: res.user, token: res.token };
 }
 
-export async function loginWithGoogle() {
+export async function loginWithGoogle(fallbackEmail) {
   await initFirebaseFromBackend();
   if (auth && googleProvider && isInitialized) {
     const cred = await signInWithPopup(auth, googleProvider);
     const token = await cred.user.getIdToken();
     return { user: cred.user, token };
   }
-  const email = 'google.user@barterly.org';
-  const mockUid = 'usr_google_barterly_889';
-  return {
-    user: { uid: mockUid, email, displayName: 'Google User' },
-    token: mockUid
-  };
+  // Data-driven fallback Google sign-in using email linkage
+  const email = fallbackEmail || 'google.user@barterly.org';
+  const res = await api.googleFallback(email);
+  return { user: res.user, token: res.token };
 }
 
 export async function logoutUser() {
