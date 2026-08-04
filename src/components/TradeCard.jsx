@@ -39,7 +39,7 @@ export default function TradeCard({ trade }) {
     switch (trade.status) {
       case 'proposed':
         return (
-          <span className="bg-amber-100 text-amber-900 border border-amber-400 font-label text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
+          <span className="bg-amber-100 text-amber-900 border border-amber-400 font-label text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 glow-pulse-amber">
             <Clock className="w-3 h-3" /> PROPOSED
           </span>
         );
@@ -51,7 +51,7 @@ export default function TradeCard({ trade }) {
         );
       case 'completed':
         return (
-          <span className="bg-green-100 text-green-900 border border-green-400 font-label text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
+          <span className="bg-green-100 text-green-900 border border-green-400 font-label text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 glow-pulse-green">
             <CheckCircle className="w-3 h-3" /> COMPLETED
           </span>
         );

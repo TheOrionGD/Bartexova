@@ -11,7 +11,9 @@
     "server": "node backend/server.js",
     "test:api": "node backend/testApi.js",
     "test:e2e": "node backend/testEndToEnd.js",
-    "test:e2e:phase2": "node backend/testEndToEndPhase2.js"
+    "test:e2e:phase2": "node backend/testEndToEndPhase2.js",
+    "reset:data": "node backend/resetDataAndSeedMocks.js",
+    "purge:data": "node backend/resetDataAndSeedMocks.js --no-seed"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^8.3.0",

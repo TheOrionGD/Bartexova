@@ -102,7 +102,7 @@ export function findTwoSidedMatches(currentUser, allUsers) {
           email: candidate.email,
           neighborhood: candidate.neighborhood,
           bio: candidate.bio,
-          averageRating: candidate.averageRating !== undefined ? candidate.averageRating : 5.0,
+          averageRating: candidate.averageRating !== undefined ? candidate.averageRating : 0.0,
           totalTradesCompleted: candidate.completedTradeCount || candidate.totalTradesCompleted || 0
         },
         youOffer: bestAtoB.offeredSkill,

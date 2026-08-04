@@ -15,7 +15,7 @@ export default function Navbar() {
           onClick={() => setActiveTab('browse')}
           className="flex items-center gap-2 cursor-pointer group"
         >
-          <div className="w-9 h-9 bg-primary text-white flex items-center justify-center rounded-btn border-2 border-on-surface shadow-[2px_2px_0px_#1b1b1b] group-hover:translate-y-[-1px] transition-transform">
+          <div className="w-9 h-9 bg-primary text-white flex items-center justify-center rounded-btn border-2 border-on-surface glow-breathe group-hover:translate-y-[-1px] transition-transform">
             <Repeat className="w-5 h-5 font-bold" />
           </div>
           <div>

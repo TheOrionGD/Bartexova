@@ -168,7 +168,7 @@ export async function recalculateUserReputation(db, userIdStr) {
   const reviews = await db.collection('reviews').find({ revieweeId: targetId }).toArray();
   const avgRating = reviews.length > 0
     ? parseFloat((reviews.reduce((acc, r) => acc + (parseFloat(r.calculatedRating) || parseFloat(r.rating) || 5), 0) / reviews.length).toFixed(1))
-    : 5.0;
+    : 0.0;
 
   // 2. Total Completed Trades (Parent trades + session completions)
   const completedParentTrades = await db.collection('trades').countDocuments({

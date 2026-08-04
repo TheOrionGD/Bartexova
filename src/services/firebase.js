@@ -58,11 +58,29 @@ export async function registerWithEmail(email, password) {
 export async function loginWithGoogle(fallbackEmail) {
   await initFirebaseFromBackend();
   if (auth && googleProvider && isInitialized) {
-    const cred = await signInWithPopup(auth, googleProvider);
-    const token = await cred.user.getIdToken();
-    return { user: cred.user, token };
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const token = await cred.user.getIdToken();
+      const googleEmail = cred.user.email;
+      if (googleEmail) {
+        const res = await api.googleFallback(googleEmail);
+        return { user: cred.user, token: res.token || token };
+      }
+      return { user: cred.user, token };
+    } catch (popupErr) {
+      console.warn('[Barterly Firebase] signInWithPopup error:', popupErr.message);
+      if (popupErr.code === 'auth/popup-closed-by-user' || popupErr.code === 'auth/cancelled-popup-request') {
+        throw new Error('Google Sign-In popup was closed before completing.');
+      }
+      // If mock mode active or fallback email provided
+      if (fallbackEmail) {
+        const res = await api.googleFallback(fallbackEmail);
+        return { user: res.user, token: res.token };
+      }
+      throw popupErr;
+    }
   }
-  // Data-driven fallback Google sign-in using email linkage
+  // Standalone fallback Google sign-in
   const email = fallbackEmail || 'google.user@barterly.org';
   const res = await api.googleFallback(email);
   return { user: res.user, token: res.token };

@@ -1,16 +1,14 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from './store/useStore';
 import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
+import PageTransition from './components/PageTransition';
+import SplashScreen from './components/SplashScreen';
+import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
-import BrowsePage from './pages/BrowsePage';
-import MatchesPage from './pages/MatchesPage';
-import TradesPage from './pages/TradesPage';
-import ProfilePage from './pages/ProfilePage';
 import ChatModal from './components/ChatModal';
 import ReviewModal from './components/ReviewModal';
 import { initPushNotifications } from './services/notifications';
-import { ShieldAlert, ExternalLink } from 'lucide-react';
 
 export default function App() {
   const {
@@ -25,6 +23,9 @@ export default function App() {
     activeReviewTrade
   } = useStore();
 
+  // Flow states: 'splash' | 'landing' | 'auth' | 'app'
+  const [appFlow, setAppFlow] = useState('splash');
+
   useEffect(() => {
     initPushNotifications();
   }, []);
@@ -38,40 +39,73 @@ export default function App() {
     }
   }, [token]);
 
-  if (!token || !userProfile) {
-    return <AuthPage />;
-  }
+  // After splash: if already logged in skip landing
+  const handleSplashDone = () => {
+    if (token && userProfile) {
+      setAppFlow('app');
+    } else if (token) {
+      // Token exists but profile not loaded yet — go to app (will handle inside)
+      setAppFlow('app');
+    } else {
+      setAppFlow('landing');
+    }
+  };
+
+  // After landing CTA: go to auth
+  const handleGetStarted = () => setAppFlow('auth');
+
+  // When auth succeeds: token+profile are set in store, go to app
+  useEffect(() => {
+    if (token && userProfile && appFlow === 'auth') {
+      setAppFlow('app');
+    }
+  }, [token, userProfile]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-on-surface font-body selection:bg-primary selection:text-white">
-      {/* Top Header Navbar */}
-      <Navbar />
+    <>
+      {/* Splash — always rendered initially, fades away */}
+      {appFlow === 'splash' && (
+        <SplashScreen onDone={handleSplashDone} />
+      )}
 
-      {/* Main Content Area */}
-      <main className="flex-1 pb-28">
-        {activeTab === 'browse' && <BrowsePage />}
-        {activeTab === 'matches' && <MatchesPage />}
-        {activeTab === 'trades' && <TradesPage />}
-        {activeTab === 'profile' && <ProfilePage />}
-      </main>
+      {/* Landing page */}
+      {appFlow === 'landing' && (
+        <LandingPage onGetStarted={handleGetStarted} />
+      )}
 
-      {/* Bottom Floating Navigation */}
-      <BottomNav />
+      {/* Auth / Onboarding */}
+      {appFlow === 'auth' && (
+        <AuthPage onAuthSuccess={() => setAppFlow('app')} />
+      )}
 
-      {/* Cross-Promo Card */}
-      <footer className="bg-surface border-t-2 border-on-surface py-4 px-4 text-center text-xs text-secondary mt-auto mb-20 sm:mb-0">
-        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 font-label font-bold text-on-surface">
-            <span>BARTERLY</span>
-            <span className="text-[10px] text-primary border border-primary px-1.5 rounded">Phase 2 - Scheduling & Reputation</span>
-          </div>
+      {/* Main App Shell */}
+      {appFlow === 'app' && (
+        <div className="min-h-screen flex flex-col bg-background text-on-surface font-body selection:bg-primary selection:text-white">
+          {/* Top Header Navbar */}
+          <Navbar />
 
+          {/* Main Content Area — card-push transitions */}
+          <main className="flex-1 pb-28 overflow-hidden">
+            <PageTransition activeTab={activeTab} />
+          </main>
+
+          {/* Bottom Floating Navigation */}
+          <BottomNav />
+
+          {/* Footer */}
+          <footer className="bg-surface border-t-2 border-on-surface py-4 px-4 text-center text-xs text-secondary mt-auto mb-20 sm:mb-0">
+            <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-label font-bold text-on-surface">
+                <span>BARTERLY</span>
+              </div>
+            </div>
+          </footer>
+
+          {/* Global Modals */}
+          {activeChatTrade && <ChatModal />}
+          {activeReviewTrade && <ReviewModal />}
         </div>
-      </footer>
-
-      {/* Global Modals */}
-      {activeChatTrade && <ChatModal />}
-      {activeReviewTrade && <ReviewModal />}
-    </div>
+      )}
+    </>
   );
 }

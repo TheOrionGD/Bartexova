@@ -34,8 +34,10 @@ const fastify = Fastify({ logger: true });
 
 // Register CORS
 await fastify.register(fastifyCors, {
-  origin: '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
+  origin: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-user-email', 'Accept', 'Origin', 'X-Requested-With'],
+  credentials: true
 });
 
 // Setup Socket.IO on Fastify HTTP Server
@@ -160,7 +162,10 @@ const transporter = nodemailer.createTransport({
   },
   tls: {
     rejectUnauthorized: false
-  }
+  },
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 15000
 });
 
 // --- AUTH & USER PROFILE ROUTES ---
@@ -201,19 +206,18 @@ fastify.post('/api/auth/send-email-otp', async (req, reply) => {
     text: `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is:\n\n    ${otp}\n\nThis code is valid for 10 minutes. Please do not share this code with anyone.\n\nIf you didn't request this code, please ignore this email or contact our support team.\n\nThanks,\nBarterly Team`
   };
 
-  try {
-    if (process.env.SMTP_USER && process.env.SMTP_PASS) {
-      await transporter.sendMail(mailOptions);
+  if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+    // Send email asynchronously in background so HTTP response is instant & non-blocking
+    transporter.sendMail(mailOptions).then(() => {
       console.log(`[Barterly OTP] Email delivered via SMTP to ${email}`);
-    } else {
-      console.log(`[Barterly OTP] SMTP credentials not set. Using dev console fallback.`);
-    }
-    return { success: true, message: 'OTP sent successfully', devOtp: otp };
-  } catch (error) {
-    console.error('[Barterly OTP Error] Error sending email via SMTP:', error.message);
-    // Dev fallback response so local testing is unblocked even if Gmail SMTP fails
-    return { success: true, message: 'OTP generated (Dev fallback active)', devOtp: otp };
+    }).catch((error) => {
+      console.error('[Barterly OTP Error] Error sending email via SMTP:', error.message);
+    });
+  } else {
+    console.log(`[Barterly OTP] SMTP credentials not set. Using dev console fallback.`);
   }
+
+  return { success: true, message: 'OTP sent successfully', devOtp: otp };
 });
 
 fastify.post('/api/auth/verify-email-otp', async (req, reply) => {
@@ -249,7 +253,7 @@ fastify.post('/api/auth/verify-email-otp', async (req, reply) => {
       bio: '',
       skillsOffered: [],
       skillsWanted: [],
-      averageRating: 5.0,
+      averageRating: 0.0,
       completedTradeCount: 0,
       noShowRate: 0.0,
       createdAt: new Date()
@@ -289,7 +293,7 @@ fastify.post('/api/auth/register', async (req, reply) => {
     bio: '',
     skillsOffered: [],
     skillsWanted: [],
-    averageRating: 5.0,
+    averageRating: 0.0,
     completedTradeCount: 0,
     noShowRate: 0.0,
     createdAt: new Date()
@@ -346,7 +350,7 @@ fastify.post('/api/auth/google-fallback', async (req, reply) => {
       emailVerified: true,
       googleLinked: true,
       googleEmail: email.trim().toLowerCase(),
-      averageRating: 5.0,
+      averageRating: 0.0,
       completedTradeCount: 0,
       noShowRate: 0.0,
       createdAt: new Date()
@@ -421,7 +425,7 @@ fastify.post('/api/auth/sync', async (req, reply) => {
   if (!user) {
     const newDoc = {
       ...profileData,
-      averageRating: 5.0,
+      averageRating: 0.0,
       completedTradeCount: 0,
       noShowRate: 0.0,
       createdAt: new Date()
@@ -800,7 +804,7 @@ fastify.get('/api/browse', { preHandler: verifyAuthToken }, async (req, reply) =
 
   if (minRating) {
     const minR = parseFloat(minRating);
-    users = users.filter(u => (u.averageRating !== undefined ? u.averageRating : 5.0) >= minR);
+    users = users.filter(u => (u.averageRating !== undefined ? u.averageRating : 0.0) >= minR);
   }
 
   return { users };
@@ -1356,7 +1360,7 @@ async function start() {
 
   try {
     await fastify.listen({ port: PORT, host: '0.0.0.0' });
-    console.log(`[Barterly Fastify Server] Running on http://localhost:${PORT}`);
+    console.log(`[Barterly Fastify Server] Running on port ${PORT} (http://localhost:${PORT})`);
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

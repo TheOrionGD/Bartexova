@@ -171,9 +171,9 @@ export async function clearFirebaseUsers() {
   }
 }
 
-export async function resetDatabaseAndSeedMocks() {
+export async function resetDatabaseAndSeedMocks(seedMocks = true) {
   console.log('\n======================================================');
-  console.log('[Data Reset] Starting Full Database & Firebase Purge + Mock Seed...');
+  console.log(`[Data Reset] Starting Full Database & Firebase Purge${seedMocks ? ' + Mock Seed' : ' (PURE PURGE - NO SEED)'}...`);
   console.log('======================================================\n');
 
   // 1. Purge Firebase Auth
@@ -191,12 +191,16 @@ export async function resetDatabaseAndSeedMocks() {
     }
   }
 
-  // 3. Seed Mock Profiles
-  console.log(`[Data Reset] Inserting ${MOCK_PROFILES.length} realistic mock user profiles into MongoDB...`);
-  for (const profile of MOCK_PROFILES) {
-    await db.collection('users').insertOne({ ...profile });
+  // 3. Seed Mock Profiles (Optional)
+  if (seedMocks) {
+    console.log(`[Data Reset] Inserting ${MOCK_PROFILES.length} realistic mock user profiles into MongoDB...`);
+    for (const profile of MOCK_PROFILES) {
+      await db.collection('users').insertOne({ ...profile });
+    }
+    console.log(`[Data Reset] Successfully seeded mock profiles!`);
+  } else {
+    console.log(`[Data Reset] Skipped seeding mock profiles. Database is now 100% empty!`);
   }
-  console.log(`[Data Reset] Successfully seeded mock profiles!`);
 
   // 4. Ensure MongoDB Indexes
   try {
@@ -212,7 +216,7 @@ export async function resetDatabaseAndSeedMocks() {
   }
 
   console.log('\n======================================================');
-  console.log('[Data Reset] SUCCESS: Data reset & mock profile seeding complete!');
+  console.log(`[Data Reset] SUCCESS: Data purge ${seedMocks ? '& mock profile seeding' : '(100% empty state)'} complete!`);
   console.log('======================================================\n');
 }
 
@@ -220,7 +224,8 @@ export async function resetDatabaseAndSeedMocks() {
 if (process.argv[1] && process.argv[1].endsWith('resetDataAndSeedMocks.js')) {
   (async () => {
     await connectDb();
-    await resetDatabaseAndSeedMocks();
+    const shouldSeed = !process.argv.includes('--no-seed') && !process.argv.includes('--pure');
+    await resetDatabaseAndSeedMocks(shouldSeed);
     process.exit(0);
   })();
 }

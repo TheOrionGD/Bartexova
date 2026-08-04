@@ -6,7 +6,7 @@ import { Repeat, Plus, Trash2, ShieldCheck, Sparkles, MapPin, Compass, CheckCirc
 
 const CATEGORIES = ['Music', 'Languages', 'Fitness', 'Tech & Coding', 'Culinary', 'Design', 'Crafts & DIY', 'Gardening', 'Tutoring'];
 
-export default function AuthPage() {
+export default function AuthPage({ onAuthSuccess }) {
   const { setAuthToken, syncUserProfile } = useStore();
   const [step, setStep] = useState('auth'); // 'auth' | 'onboarding'
   const [loading, setLoading] = useState(false);
@@ -72,6 +72,7 @@ export default function AuthPage() {
           const profile = await api.getMe();
           // Skip onboarding directly since profile already exists
           useStore.setState({ userProfile: profile });
+          if (onAuthSuccess) onAuthSuccess();
         } catch (err) {
           if (!name) setName(res.user.name || email.split('@')[0]);
           setStep('onboarding');
@@ -88,24 +89,18 @@ export default function AuthPage() {
     setLoading(true);
     setError(null);
     try {
-      let fallbackEmail = '';
-      if (!isInitialized) {
-        const inputEmail = prompt("Enter Google account email to connect/login:");
-        if (!inputEmail) {
-          setLoading(false);
-          return;
-        }
-        fallbackEmail = inputEmail;
-      }
-      const res = await loginWithGoogle(fallbackEmail);
-      setAuthToken(res.token, res.user.email);
-      setFirebaseUid(res.user.uid);
+      const res = await loginWithGoogle();
+      const userEmail = res.user?.email || res.user?.googleEmail || 'google.user@barterly.org';
+      const userUid = res.user?.uid || res.user?.firebaseUid;
+      setAuthToken(res.token, userEmail);
+      if (userUid) setFirebaseUid(userUid);
       try {
         const profile = await api.getMe();
         // Skip onboarding directly since profile already exists
         useStore.setState({ userProfile: profile });
+        if (onAuthSuccess) onAuthSuccess();
       } catch (err) {
-        setName(res.user.displayName || 'Google Member');
+        setName(res.user?.displayName || res.user?.name || 'Google Member');
         setStep('onboarding');
       }
     } catch (err) {
@@ -218,6 +213,7 @@ export default function AuthPage() {
       setError(err.message || 'Profile creation failed');
     } finally {
       setLoading(false);
+      if (onAuthSuccess) onAuthSuccess();
     }
   };
 
@@ -226,9 +222,11 @@ export default function AuthPage() {
       <div className="w-full max-w-lg bg-white rounded-container border-2 border-on-surface shadow-[4px_4px_0px_#1b1b1b] p-6 sm:p-8">
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-primary text-white rounded-btn border-2 border-on-surface shadow-[2px_2px_0px_#1b1b1b] mb-2">
-            <Repeat className="w-6 h-6" />
-          </div>
+          <img
+            src="/barterly-icon.png"
+            alt="Barterly"
+            className="w-12 h-12 rounded-[14px] border-2 border-on-surface shadow-[2px_2px_0px_#1b1b1b] mb-2 object-cover"
+          />
           <h1 className="font-headline font-extrabold text-2xl text-on-surface tracking-tight">
             BARTER<span className="text-primary">LY</span>
           </h1>

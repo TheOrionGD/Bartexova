@@ -224,9 +224,11 @@ export default function ProfilePage() {
                 className="w-14 h-14 rounded-full border-2 border-on-surface object-cover shadow-[2px_2px_0px_#1b1b1b]"
               />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-primary text-white font-headline font-extrabold text-2xl flex items-center justify-center border-2 border-on-surface shadow-[2px_2px_0px_#1b1b1b]">
-                {name[0] || 'B'}
-              </div>
+              <img
+                src="/barterly-icon.png"
+                alt="Default Avatar"
+                className="w-14 h-14 rounded-full border-2 border-on-surface object-cover shadow-[2px_2px_0px_#1b1b1b]"
+              />
             )}
             <div>
               <h2 className="font-headline font-extrabold text-xl text-on-surface flex items-center flex-wrap gap-2">
@@ -281,7 +283,7 @@ export default function ProfilePage() {
               <span className="block text-[10px] font-label uppercase font-bold text-secondary">Avg Rating</span>
               <div className="flex items-center justify-center gap-1 text-base font-headline font-extrabold text-amber-900 mt-1">
                 <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-                {userProfile?.averageRating !== undefined ? userProfile.averageRating : '5.0'}
+                {userProfile?.averageRating ? userProfile.averageRating.toFixed(1) : '0.0'}
               </div>
             </div>
 

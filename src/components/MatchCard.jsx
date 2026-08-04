@@ -34,7 +34,7 @@ export default function MatchCard({ match }) {
     <div className="card-level-2 p-5 rounded-container relative bg-white overflow-hidden space-y-3">
       {/* Badge Header */}
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-gray-200">
-        <div className="flex items-center gap-1.5 bg-red-100 text-primary px-2.5 py-1 rounded-full border border-primary/40">
+        <div className="flex items-center gap-1.5 bg-red-100 text-primary px-2.5 py-1 rounded-full border border-primary/40 glow-pulse-amber">
           <Sparkles className="w-4 h-4 fill-primary" />
           <span className="font-label text-xs font-bold uppercase tracking-wider">
             Two-Sided Match ({match.matchPercentage}%)
@@ -51,10 +51,10 @@ export default function MatchCard({ match }) {
         <div>
           <h3 className="font-headline font-bold text-lg text-on-surface flex items-center gap-2">
             {match.matchedUser.name}
-            {match.matchedUser.averageRating && (
+            {match.matchedUser.averageRating !== undefined && (
               <span className="inline-flex items-center gap-0.5 text-xs font-label bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-300">
                 <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                {match.matchedUser.averageRating}
+                {match.matchedUser.averageRating ? match.matchedUser.averageRating.toFixed(1) : '0.0'}
               </span>
             )}
           </h3>
@@ -137,7 +137,7 @@ export default function MatchCard({ match }) {
           <button
             onClick={handlePropose}
             disabled={loading}
-            className="w-full btn-primary py-2.5 rounded-btn font-label font-bold text-sm flex items-center justify-center gap-2"
+            className="w-full btn-primary py-2.5 rounded-btn font-label font-bold text-sm flex items-center justify-center gap-2 glow-pulse"
           >
             <Send className="w-4 h-4" />
             {loading ? 'Proposing Trade...' : 'Propose Reciprocal Trade'}

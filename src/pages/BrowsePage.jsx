@@ -150,7 +150,7 @@ export default function BrowsePage() {
                   </div>
                   <span className="inline-flex items-center gap-1 text-xs font-label bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-300">
                     <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                    {user.averageRating || '5.0'}
+                    {user.averageRating ? user.averageRating.toFixed(1) : '0.0'}
                   </span>
                 </div>
 

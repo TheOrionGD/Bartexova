@@ -1,6 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000/api';
 
-async function request(endpoint, options = {}) {
+async function request(endpoint, options = {}, retries = 2) {
   const token = localStorage.getItem('barterly_token');
   const userEmail = localStorage.getItem('barterly_user_email');
 
@@ -16,16 +16,26 @@ async function request(endpoint, options = {}) {
     headers['x-user-email'] = userEmail;
   }
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers
-  });
+  try {
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers
+    });
 
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || data.message || 'API Request Failed');
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || data.message || 'API Request Failed');
+    }
+    return data;
+  } catch (err) {
+    // If network error (e.g. Render spin-up delay or transient mobile network reconnect), retry
+    if (retries > 0 && (err.name === 'TypeError' || err.message?.includes('fetch') || err.message?.includes('NetworkError'))) {
+      console.warn(`[Barterly API] Request to ${endpoint} failed (${err.message}). Retrying... (${retries} retries left)`);
+      await new Promise(res => setTimeout(res, 2500));
+      return request(endpoint, options, retries - 1);
+    }
+    throw err;
   }
-  return data;
 }
 
 export const api = {
