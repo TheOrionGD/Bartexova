@@ -252,7 +252,34 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
     }
   }
 
-  // 3. Fallback to Nodemailer SMTP Transporter
+  // 3. Try SendGrid HTTP API (Port 443 - Immune to cloud SMTP firewall blocks)
+  if (process.env.SENDGRID_API_KEY) {
+    try {
+      const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.SENDGRID_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          personalizations: [{ to: [{ email: toEmail, name: recipientName }] }],
+          from: { email: fromEmail, name: fromName },
+          subject: mailSubject,
+          content: [{ type: 'text/plain', value: mailText }]
+        })
+      });
+      if (res.ok || res.status === 202) {
+        console.log(`[Barterly OTP] Email delivered via SendGrid HTTP API to ${toEmail}`);
+        return;
+      }
+      const errData = await res.json().catch(() => ({}));
+      console.warn(`[Barterly OTP Warning] SendGrid API returned ${res.status}:`, errData);
+    } catch (err) {
+      console.warn(`[Barterly OTP Warning] SendGrid API failed: ${err.message}`);
+    }
+  }
+
+  // 4. Fallback to Nodemailer SMTP Transporter
   if (process.env.SMTP_USER && process.env.SMTP_PASS) {
     try {
       await transporter.sendMail({
