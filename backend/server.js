@@ -6,7 +6,12 @@ import path from 'path';
 import fs from 'fs';
 import admin from 'firebase-admin';
 import crypto from 'crypto';
+import dns from 'dns';
 import nodemailer from 'nodemailer';
+
+if (dns.setDefaultResultOrder) {
+  dns.setDefaultResultOrder('ipv4first');
+}
 import { connectDb, getDb, ObjectId, recalculateUserReputation } from './db.js';
 import { verifyAuthToken } from './authMiddleware.js';
 import { findTwoSidedMatches, findMultiPartyCycles } from './matchingEngine.js';
@@ -156,6 +161,10 @@ fastify.get('/api/config/firebase', async () => {
 // --- EMAIL TRANSPORTER ---
 const transporter = nodemailer.createTransport({
   service: 'gmail',
+  host: 'smtp.gmail.com',
+  port: 465,
+  secure: true,
+  family: 4, // Force IPv4 to prevent ENETUNREACH on platforms without IPv6 support (e.g. Render)
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS
