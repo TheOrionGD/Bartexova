@@ -189,12 +189,104 @@ if (process.env.SMTP_SERVICE) {
 
 const transporter = nodemailer.createTransport(transportConfig);
 
+function generateOtpHtmlTemplate(recipientName, otp) {
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barterly Verification Code</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f6f8; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #1e293b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f6f8; padding: 40px 10px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
+          
+          <!-- Header Banner -->
+          <tr>
+            <td style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 32px 40px; text-align: center;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 26px; font-weight: 700; letter-spacing: 0.5px;">
+                🔄 Barterly
+              </h1>
+              <p style="margin: 6px 0 0 0; color: #e0e7ff; font-size: 14px; font-weight: 400;">
+                The Smart Peer-to-Peer Barter & Exchange Platform
+              </p>
+            </td>
+          </tr>
+
+          <!-- Body Content -->
+          <tr>
+            <td style="padding: 40px 40px 30px 40px;">
+              <h2 style="margin: 0 0 16px 0; color: #0f172a; font-size: 20px; font-weight: 600;">
+                Verify Your Email Address
+              </h2>
+              <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #475569;">
+                Hi <strong>${recipientName}</strong>,
+              </p>
+              <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #475569;">
+                Use the One-Time Password (OTP) below to complete your email verification on Barterly. This code guarantees secure access to your account and local trades.
+              </p>
+
+              <!-- OTP Box -->
+              <div style="background-color: #f8fafc; border: 2px dashed #6366f1; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
+                <span style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 800; letter-spacing: 8px; color: #4f46e5; display: inline-block;">
+                  ${otp}
+                </span>
+                <p style="margin: 10px 0 0 0; font-size: 13px; color: #64748b;">
+                  ⏱️ Valid for <strong>10 minutes</strong>
+                </p>
+              </div>
+
+              <!-- Security Callout -->
+              <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 8px; margin-bottom: 28px;">
+                <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #92400e;">
+                  <strong>🔒 Security Warning:</strong> Never share this OTP with anyone. Barterly support will never ask for your verification code or password over email, phone, or chat.
+                </p>
+              </div>
+
+              <p style="margin: 0 0 8px 0; font-size: 14px; color: #64748b;">
+                If you didn't request this code, you can safely ignore this message or contact support if you suspect unauthorized activity.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Divider -->
+          <tr>
+            <td style="padding: 0 40px;">
+              <hr style="border: none; border-top: 1px solid #f1f5f9; margin: 0;">
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding: 24px 40px; background-color: #fafafa; text-align: center; font-size: 12px; color: #94a3b8; line-height: 1.5;">
+              <p style="margin: 0 0 6px 0;">
+                Sent with ❤️ by <strong>Barterly Inc.</strong> • Peer-to-Peer Barter Community
+              </p>
+              <p style="margin: 0;">
+                Need help? <a href="https://barterly.org/support" style="color: #6366f1; text-decoration: none;">Contact Barterly Support</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `;
+}
+
 /**
  * Dispatch email via HTTP API (Resend or Brevo) or Nodemailer SMTP with diagnostic handling for cloud host port blocking (Render/AWS/etc.)
  */
 async function sendOtpEmailHelper(toEmail, recipientName, otp) {
-  const mailSubject = 'Your Barterly Verification OTP';
+  const mailSubject = 'Your Barterly Verification OTP Code';
   const mailText = `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is:\n\n    ${otp}\n\nThis code is valid for 10 minutes. Please do not share this code with anyone.\n\nIf you didn't request this code, please ignore this email or contact our support team.\n\nThanks,\nBarterly Team`;
+  const mailHtml = generateOtpHtmlTemplate(recipientName, otp);
   const fromEmail = process.env.SMTP_USER || 'no-reply@barterly.org';
   const fromName = 'Barterly Team';
 
@@ -211,11 +303,12 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
           from: `${fromName} <onboarding@resend.dev>`,
           to: [toEmail],
           subject: mailSubject,
-          text: mailText
+          text: mailText,
+          html: mailHtml
         })
       });
       if (res.ok) {
-        console.log(`[Barterly OTP] Email delivered via Resend HTTP API to ${toEmail}`);
+        console.log(`[Barterly OTP] Rich HTML email delivered via Resend HTTP API to ${toEmail}`);
         return;
       }
       const errData = await res.json().catch(() => ({}));
@@ -238,11 +331,12 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
           sender: { name: fromName, email: fromEmail },
           to: [{ email: toEmail, name: recipientName }],
           subject: mailSubject,
-          textContent: mailText
+          textContent: mailText,
+          htmlContent: mailHtml
         })
       });
       if (res.ok) {
-        console.log(`[Barterly OTP] Email delivered via Brevo HTTP API to ${toEmail}`);
+        console.log(`[Barterly OTP] Rich HTML email delivered via Brevo HTTP API to ${toEmail}`);
         return;
       }
       const errData = await res.json().catch(() => ({}));
@@ -265,11 +359,14 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
           personalizations: [{ to: [{ email: toEmail, name: recipientName }] }],
           from: { email: fromEmail, name: fromName },
           subject: mailSubject,
-          content: [{ type: 'text/plain', value: mailText }]
+          content: [
+            { type: 'text/plain', value: mailText },
+            { type: 'text/html', value: mailHtml }
+          ]
         })
       });
       if (res.ok || res.status === 202) {
-        console.log(`[Barterly OTP] Email delivered via SendGrid HTTP API to ${toEmail}`);
+        console.log(`[Barterly OTP] Rich HTML email delivered via SendGrid HTTP API to ${toEmail}`);
         return;
       }
       const errData = await res.json().catch(() => ({}));
@@ -286,9 +383,10 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
         from: `"${fromName}" <${fromEmail}>`,
         to: toEmail,
         subject: mailSubject,
-        text: mailText
+        text: mailText,
+        html: mailHtml
       });
-      console.log(`[Barterly OTP] Email delivered via SMTP (${smtpHost}:${smtpPort}) to ${toEmail}`);
+      console.log(`[Barterly OTP] Rich HTML email delivered via SMTP (${smtpHost}:${smtpPort}) to ${toEmail}`);
     } catch (error) {
       console.error('[Barterly OTP Error] Error sending email via SMTP:', error.message);
       if (error.code === 'ETIMEDOUT' || error.message.includes('timeout') || error.code === 'ESOCKET') {
