@@ -158,12 +158,17 @@ fastify.get('/api/config/firebase', async () => {
   };
 });
 
-// --- EMAIL TRANSPORTER ---
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  host: 'smtp.gmail.com',
-  port: 465,
-  secure: true,
+// --- EMAIL TRANSPORTER & DISPATCH HELPERS ---
+const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
+const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10);
+const smtpSecure = process.env.SMTP_SECURE !== undefined
+  ? process.env.SMTP_SECURE === 'true'
+  : smtpPort === 465;
+
+const transportConfig = {
+  host: smtpHost,
+  port: smtpPort,
+  secure: smtpSecure,
   family: 4, // Force IPv4 to prevent ENETUNREACH on platforms without IPv6 support (e.g. Render)
   auth: {
     user: process.env.SMTP_USER,
@@ -175,7 +180,102 @@ const transporter = nodemailer.createTransport({
   connectionTimeout: 10000,
   greetingTimeout: 10000,
   socketTimeout: 15000
-});
+};
+
+// Only force service if explicitly specified (e.g. SMTP_SERVICE=gmail), otherwise use host & port
+if (process.env.SMTP_SERVICE) {
+  transportConfig.service = process.env.SMTP_SERVICE;
+}
+
+const transporter = nodemailer.createTransport(transportConfig);
+
+/**
+ * Dispatch email via HTTP API (Resend or Brevo) or Nodemailer SMTP with diagnostic handling for cloud host port blocking (Render/AWS/etc.)
+ */
+async function sendOtpEmailHelper(toEmail, recipientName, otp) {
+  const mailSubject = 'Your Barterly Verification OTP';
+  const mailText = `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is:\n\n    ${otp}\n\nThis code is valid for 10 minutes. Please do not share this code with anyone.\n\nIf you didn't request this code, please ignore this email or contact our support team.\n\nThanks,\nBarterly Team`;
+  const fromEmail = process.env.SMTP_USER || 'no-reply@barterly.org';
+  const fromName = 'Barterly Team';
+
+  // 1. Try Resend HTTP API (Port 443 - Immune to cloud SMTP firewall blocks)
+  if (process.env.RESEND_API_KEY) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: `${fromName} <onboarding@resend.dev>`,
+          to: [toEmail],
+          subject: mailSubject,
+          text: mailText
+        })
+      });
+      if (res.ok) {
+        console.log(`[Barterly OTP] Email delivered via Resend HTTP API to ${toEmail}`);
+        return;
+      }
+      const errData = await res.json().catch(() => ({}));
+      console.warn(`[Barterly OTP Warning] Resend API returned ${res.status}:`, errData);
+    } catch (err) {
+      console.warn(`[Barterly OTP Warning] Resend API failed: ${err.message}`);
+    }
+  }
+
+  // 2. Try Brevo HTTP API (Port 443 - Immune to cloud SMTP firewall blocks)
+  if (process.env.BREVO_API_KEY) {
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': process.env.BREVO_API_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          sender: { name: fromName, email: fromEmail },
+          to: [{ email: toEmail, name: recipientName }],
+          subject: mailSubject,
+          textContent: mailText
+        })
+      });
+      if (res.ok) {
+        console.log(`[Barterly OTP] Email delivered via Brevo HTTP API to ${toEmail}`);
+        return;
+      }
+      const errData = await res.json().catch(() => ({}));
+      console.warn(`[Barterly OTP Warning] Brevo API returned ${res.status}:`, errData);
+    } catch (err) {
+      console.warn(`[Barterly OTP Warning] Brevo API failed: ${err.message}`);
+    }
+  }
+
+  // 3. Fallback to Nodemailer SMTP Transporter
+  if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+    try {
+      await transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: toEmail,
+        subject: mailSubject,
+        text: mailText
+      });
+      console.log(`[Barterly OTP] Email delivered via SMTP (${smtpHost}:${smtpPort}) to ${toEmail}`);
+    } catch (error) {
+      console.error('[Barterly OTP Error] Error sending email via SMTP:', error.message);
+      if (error.code === 'ETIMEDOUT' || error.message.includes('timeout') || error.code === 'ESOCKET') {
+        console.error(
+          `[Barterly OTP Diagnostic] Connection timeout on ${smtpHost}:${smtpPort}.\n` +
+          `Notice: Cloud hosting platforms (like Render) block outbound SMTP ports 25, 465, and 587 to prevent spam.\n` +
+          `Workaround: Set RESEND_API_KEY or BREVO_API_KEY in environment variables to send emails over HTTPS (Port 443), or use an unblocked HTTP email relay service.`
+        );
+      }
+    }
+  } else {
+    console.log(`[Barterly OTP] SMTP credentials not set. Dev console log active.`);
+  }
+}
 
 // --- AUTH & USER PROFILE ROUTES ---
 
@@ -208,23 +308,10 @@ fastify.post('/api/auth/send-email-otp', async (req, reply) => {
   console.log(`[Barterly OTP Dispatch] Target: ${email} | Code: ${otp}`);
   console.log(`========================================\n`);
 
-  const mailOptions = {
-    from: `"Barterly Team" <${process.env.SMTP_USER || 'no-reply@barterly.org'}>`,
-    to: email,
-    subject: 'Your Barterly Verification OTP',
-    text: `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is:\n\n    ${otp}\n\nThis code is valid for 10 minutes. Please do not share this code with anyone.\n\nIf you didn't request this code, please ignore this email or contact our support team.\n\nThanks,\nBarterly Team`
-  };
-
-  if (process.env.SMTP_USER && process.env.SMTP_PASS) {
-    // Send email asynchronously in background so HTTP response is instant & non-blocking
-    transporter.sendMail(mailOptions).then(() => {
-      console.log(`[Barterly OTP] Email delivered via SMTP to ${email}`);
-    }).catch((error) => {
-      console.error('[Barterly OTP Error] Error sending email via SMTP:', error.message);
-    });
-  } else {
-    console.log(`[Barterly OTP] SMTP credentials not set. Using dev console fallback.`);
-  }
+  // Send email asynchronously in background so HTTP response is instant & non-blocking
+  sendOtpEmailHelper(email, recipientName, otp).catch((err) => {
+    console.error('[Barterly OTP Error] Unexpected error in sendOtpEmailHelper:', err.message);
+  });
 
   return { success: true, message: 'OTP sent successfully', devOtp: otp };
 });
