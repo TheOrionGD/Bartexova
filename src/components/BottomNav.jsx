@@ -1,11 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useStore } from '../store/useStore';
 import { Compass, Sparkles, MessageSquare, User } from 'lucide-react';
+import { triggerHapticSelection } from '../services/nativeUX';
 
 export default function BottomNav() {
   const { activeTab, setActiveTab, matches, trades } = useStore();
   const [collapsed, setCollapsed] = useState(false);
   const collapseTimer = useRef(null);
+
+  const handleTabClick = (tabId) => {
+    triggerHapticSelection();
+    setActiveTab(tabId);
+  };
 
   const activeTradesCount = trades.filter(
     t => t.status === 'proposed' || t.status === 'accepted'
@@ -90,7 +96,7 @@ export default function BottomNav() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => handleTabClick(item.id)}
                 className={`
                   relative flex flex-col items-center justify-center py-1 px-3.5 rounded-xl
                   transition-all duration-200 min-w-[72px]

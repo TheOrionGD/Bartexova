@@ -28,7 +28,8 @@ import {
   reviewSchema,
   resolveDisputeSchema,
   authSchema,
-  reportSchema
+  reportSchema,
+  isDisposableEmail
 } from './schemas.js';
 
 const envPath = fs.existsSync('backend/.env') ? 'backend/.env' : '.env';
@@ -413,6 +414,9 @@ fastify.post('/api/auth/send-email-otp', async (req, reply) => {
   if (!email || !email.includes('@')) {
     return reply.status(400).send({ error: 'Valid email is required' });
   }
+  if (isDisposableEmail(email)) {
+    return reply.status(400).send({ error: 'Disposable or temporary email domains are not allowed on Barterly.' });
+  }
 
   const otp = Math.floor(1000000 + Math.random() * 9000000).toString(); // 7 digit
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
@@ -495,6 +499,10 @@ fastify.post('/api/auth/register', async (req, reply) => {
   }
 
   const { email, password } = result.data;
+  if (isDisposableEmail(email)) {
+    return reply.status(400).send({ error: 'Disposable or temporary email domains are not allowed on Barterly.' });
+  }
+
   const db = getDb();
 
   const existingUser = await db.collection('users').findOne({ email });
@@ -542,50 +550,6 @@ fastify.post('/api/auth/login', async (req, reply) => {
 
   if (!user) {
     return reply.status(401).send({ error: 'Invalid email or password' });
-  }
-
-  delete user.passwordHash;
-  return { success: true, token: user.firebaseUid, user };
-});
-
-// Local Google Fallback Linkage / Onboarding bypass
-fastify.post('/api/auth/google-fallback', async (req, reply) => {
-  const email = req.body?.email;
-  if (!email || !email.includes('@')) {
-    return reply.status(400).send({ error: 'Valid Google email is required' });
-  }
-
-  const db = getDb();
-  let user = await db.collection('users').findOne({ email });
-
-  if (!user) {
-    const firebaseUid = 'local_usr_google_' + crypto.randomBytes(8).toString('hex');
-    const newDoc = {
-      firebaseUid,
-      name: email.split('@')[0],
-      email,
-      neighborhood: 'Pending Onboarding',
-      bio: '',
-      skillsOffered: [],
-      skillsWanted: [],
-      emailVerified: true,
-      googleLinked: true,
-      googleEmail: email.trim().toLowerCase(),
-      averageRating: 0.0,
-      completedTradeCount: 0,
-      noShowRate: 0.0,
-      createdAt: new Date()
-    };
-    const res = await db.collection('users').insertOne(newDoc);
-    user = { _id: res.insertedId, ...newDoc };
-  } else {
-    await db.collection('users').updateOne(
-      { _id: user._id },
-      { $set: { emailVerified: true, googleLinked: true, googleEmail: email.trim().toLowerCase() } }
-    );
-    user.emailVerified = true;
-    user.googleLinked = true;
-    user.googleEmail = email.trim().toLowerCase();
   }
 
   delete user.passwordHash;

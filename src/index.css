@@ -3,9 +3,29 @@
 @tailwind utilities;
 
 :root {
-  --bg-color: #f9f9f9;
+  --grey-50: #fafafa;
+  --grey-100: #f5f5f5;
+  --grey-200: #eeeeee;
+  --grey-300: #e0e0e0;
+  --grey-400: #bdbdbd;
+  --grey-500: #9e9e9e;
+  --grey-600: #757575;
+  --grey-700: #616161;
+  --grey-800: #424242;
+  --grey-900: #212121;
+  --grey-a100: #f5f5f5;
+  --grey-a200: #eeeeee;
+  --grey-a400: #bdbdbd;
+  --grey-a700: #616161;
+
+  --bg-color: #fafafa;
   --primary-color: #b60100;
-  --on-surface-color: #1b1b1b;
+  --on-surface-color: #212121;
+}
+
+.dark {
+  --bg-color: #212121;
+  --on-surface-color: #fafafa;
 }
 
 html, body, #root {
@@ -22,6 +42,65 @@ body {
   background-color: var(--bg-color);
   color: var(--on-surface-color);
   font-family: 'Work Sans', sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.dark body {
+  background-color: var(--grey-900);
+  color: var(--grey-50);
+}
+
+.dark .bg-white {
+  background-color: var(--grey-800) !important;
+  color: var(--grey-50) !important;
+}
+
+.dark .bg-surface-container-low,
+.dark .bg-slate-50,
+.dark .bg-gray-50,
+.dark .bg-surface {
+  background-color: var(--grey-700) !important;
+  color: var(--grey-100) !important;
+}
+
+.dark .text-on-surface,
+.dark .text-gray-900,
+.dark .text-slate-900,
+.dark .text-slate-800 {
+  color: var(--grey-50) !important;
+}
+
+.dark .text-secondary,
+.dark .text-gray-600,
+.dark .text-slate-600,
+.dark .text-slate-400 {
+  color: var(--grey-300) !important;
+}
+
+.dark .border-gray-200,
+.dark .border-gray-300,
+.dark .border-on-surface {
+  border-color: var(--grey-600) !important;
+}
+
+.dark .card-level-1 {
+  background-color: var(--grey-800) !important;
+  border-color: var(--grey-600) !important;
+  box-shadow: 2px 2px 0px var(--grey-900) !important;
+}
+
+.dark .card-level-2 {
+  background-color: var(--grey-800) !important;
+  border-color: var(--primary-color) !important;
+  box-shadow: 3px 3px 0px var(--primary-color) !important;
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: var(--grey-700) !important;
+  color: var(--grey-50) !important;
+  border-color: var(--grey-600) !important;
 }
 
 /* Dedicated Top Blank Off-White Layer before Header for Mobile Phone Resolution */

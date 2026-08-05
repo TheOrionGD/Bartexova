@@ -12,7 +12,7 @@ export default function TradesPage() {
   useEffect(() => {
     fetchTrades();
     fetchSessions();
-  }, []);
+  }, [fetchTrades, fetchSessions]);
 
   const filteredTrades = trades.filter(t => {
     if (filter === 'active') return t.status === 'proposed' || t.status === 'accepted';

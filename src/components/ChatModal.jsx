@@ -11,14 +11,12 @@ export default function ChatModal() {
   const [inputText, setInputText] = useState('');
   const messagesEndRef = useRef(null);
 
-  if (!activeChatTrade || !userProfile) return null;
-
-  const isUserA = activeChatTrade.isUserA || activeChatTrade.userA === userProfile._id;
-  const partnerDetails = isUserA ? activeChatTrade.userBDetails : activeChatTrade.userADetails;
+  const isUserA = activeChatTrade ? (activeChatTrade.isUserA || activeChatTrade.userA === userProfile?._id) : false;
+  const partnerDetails = activeChatTrade ? (isUserA ? activeChatTrade.userBDetails : activeChatTrade.userADetails) : null;
   const partnerName = partnerDetails?.name || 'Trade Partner';
-  const partnerId = isUserA ? activeChatTrade.userB : activeChatTrade.userA;
+  const partnerId = activeChatTrade ? (isUserA ? activeChatTrade.userB : activeChatTrade.userA) : null;
 
-  const hasPriorCompletedTrade = trades && trades.some(t =>
+  const hasPriorCompletedTrade = trades && userProfile && partnerId && trades.some(t =>
     t.status === 'completed' &&
     ((t.userA === userProfile._id && t.userB === partnerId) ||
      (t.userA === partnerId && t.userB === userProfile._id))
@@ -27,6 +25,8 @@ export default function ChatModal() {
   const showSuggestion = !hasPriorCompletedTrade && !dismissedSuggestion;
 
   useEffect(() => {
+    if (!activeChatTrade || !userProfile) return;
+
     const tradeId = activeChatTrade._id;
     const userId = userProfile._id;
 
@@ -51,6 +51,8 @@ export default function ChatModal() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  if (!activeChatTrade || !userProfile) return null;
 
   const handleSend = (e) => {
     e.preventDefault();

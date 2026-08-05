@@ -3,9 +3,11 @@ import { api } from '../services/api';
 import { logoutUser } from '../services/firebase';
 
 export const useStore = create((set, get) => ({
+  theme: localStorage.getItem('barterly_theme') || 'light',
   token: localStorage.getItem('barterly_token') || null,
   userEmail: localStorage.getItem('barterly_user_email') || null,
   userProfile: null,
+  notifications: [],
   activeTab: 'browse',
   matches: [],
   chainMatches: [],
@@ -16,6 +18,22 @@ export const useStore = create((set, get) => ({
   activeReviewTrade: null,
   loading: false,
   error: null,
+
+  addNotification: (notif) => {
+    const id = Date.now() + Math.random().toString(36).substr(2, 4);
+    const newNotif = { id, timestamp: Date.now(), ...notif };
+    set(state => ({ notifications: [newNotif, ...state.notifications].slice(0, 10) }));
+  },
+
+  removeNotification: (id) => set(state => ({
+    notifications: state.notifications.filter(n => n.id !== id)
+  })),
+
+  toggleTheme: () => {
+    const nextTheme = get().theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('barterly_theme', nextTheme);
+    set({ theme: nextTheme });
+  },
 
   setActiveTab: (tab) => set({ activeTab: tab }),
 
@@ -134,6 +152,12 @@ export const useStore = create((set, get) => ({
       await get().fetchTrades();
       await get().fetchSessions();
       set({ loading: false, activeTab: 'trades' });
+      get().addNotification({
+        type: 'trade',
+        title: 'Trade Proposal Sent! 🚀',
+        body: `You proposed trading ${offeredByMe} for ${requestedFromTarget}.`,
+        trade: res.trade
+      });
       return res.trade;
     } catch (err) {
       set({ error: err.message, loading: false });
@@ -149,6 +173,12 @@ export const useStore = create((set, get) => ({
       await get().fetchSessions();
       await get().fetchCurrentUser();
       set({ loading: false });
+      get().addNotification({
+        type: status === 'completed' ? 'success' : 'trade',
+        title: `Trade ${status.toUpperCase()}!`,
+        body: `Trade status updated to ${status}.`,
+        trade: res.trade
+      });
       if (status === 'completed') {
         const trade = get().trades.find(t => t._id === tradeId) || res.trade;
         set({ activeReviewTrade: trade });

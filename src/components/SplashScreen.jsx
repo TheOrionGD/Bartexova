@@ -16,11 +16,11 @@ export default function SplashScreen({ onDone }) {
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-primary
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#212121]
         transition-opacity duration-500
         ${phase === 'exit' ? 'opacity-0 pointer-events-none' : 'opacity-100'}
       `}
-      style={{ background: 'linear-gradient(145deg, #b60100 0%, #7a0000 100%)' }}
+      style={{ background: 'linear-gradient(145deg, #212121 0%, #424242 50%, #b60100 100%)' }}
     >
       {/* Radial glow background */}
       <div

@@ -25,7 +25,7 @@ export default function BrowsePage() {
       neighborhood: selectedNeighborhood,
       minRating: minRating > 1 ? minRating : ''
     });
-  }, [search, selectedCategory, selectedNeighborhood, minRating]);
+  }, [search, selectedCategory, selectedNeighborhood, minRating, fetchBrowseUsers]);
 
   const handleOpenPropose = (user) => {
     setProposingPartner(user);

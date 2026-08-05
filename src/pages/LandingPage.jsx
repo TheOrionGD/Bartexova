@@ -49,34 +49,31 @@ export default function LandingPage({ onGetStarted }) {
   const [visible, setVisible] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [liveUsers, setLiveUsers] = useState([]);
-  const [loadingLive, setLoadingLive] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), 60);
     
     // Fetch real live browse data from API
-    setLoadingLive(true);
     api.getBrowse()
       .then(res => {
         if (res && res.users) {
           setLiveUsers(res.users.slice(0, 6));
         }
       })
-      .catch(err => console.warn('Browse API live fetch notice:', err.message))
-      .finally(() => setLoadingLive(false));
+      .catch(err => console.warn('Browse API live fetch notice:', err.message));
 
     return () => clearTimeout(t);
   }, []);
 
   return (
-    <div className={`min-h-screen flex flex-col bg-slate-50 transition-opacity duration-500 ${visible ? 'opacity-100' : 'opacity-0'}`}>
+    <div className={`min-h-screen flex flex-col bg-[#fafafa] dark:bg-[#212121] text-[#212121] dark:text-[#fafafa] transition-opacity duration-500 ${visible ? 'opacity-100' : 'opacity-0'}`}>
       {/* 1.5 cm Blank Off-White Top Layer Before Header */}
       <div className="top-blank-offwhite-layer pointer-events-none select-none sticky top-0 z-50" aria-hidden="true" />
 
       {/* HERO SECTION */}
       <section
         className="relative flex flex-col items-center justify-center text-center pt-16 pb-16 px-6 overflow-hidden"
-        style={{ background: 'linear-gradient(160deg, #0f172a 0%, #1e1b4b 45%, #b60100 100%)' }}
+        style={{ background: 'linear-gradient(160deg, #212121 0%, #424242 50%, #b60100 100%)' }}
       >
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(circle at 50% 30%, rgba(255,255,255,0.08) 0%, transparent 70%)' }} />
 
@@ -107,7 +104,7 @@ export default function LandingPage({ onGetStarted }) {
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full max-w-xs sm:max-w-md">
           <button
             onClick={onGetStarted}
-            className="w-full group flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-label font-bold text-sm px-6 py-3.5 rounded-xl shadow-lg hover:shadow-emerald-500/30 transition-all duration-200"
+            className="w-full group flex items-center justify-center gap-2 bg-[#b60100] hover:bg-[#930100] text-white font-label font-bold text-sm px-6 py-3.5 rounded-xl shadow-lg border-2 border-[#212121] transition-all duration-200"
           >
             <span>Start Trading Skills Free</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -119,7 +116,7 @@ export default function LandingPage({ onGetStarted }) {
             rel="noopener noreferrer"
             className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-label font-semibold text-sm px-5 py-3.5 rounded-xl border border-white/20 backdrop-blur-sm transition-all"
           >
-            <ExternalLink className="w-4 h-4 text-emerald-300" />
+            <ExternalLink className="w-4 h-4 text-amber-300" />
             <span>High-Fidelity Release Page</span>
           </a>
         </div>
@@ -127,7 +124,7 @@ export default function LandingPage({ onGetStarted }) {
         <p className="text-white/50 text-[11px] mt-4 font-body">Package: com.barterly.app • 100% Free • Verified Community</p>
 
         <svg className="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 40" preserveAspectRatio="none">
-          <path d="M0,40 C360,0 1080,40 1440,10 L1440,40 Z" fill="#f8fafc" />
+          <path d="M0,40 C360,0 1080,40 1440,10 L1440,40 Z" fill="#fafafa" className="dark:fill-[#212121]" />
         </svg>
       </section>
 

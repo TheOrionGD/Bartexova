@@ -3,9 +3,33 @@ import { App } from '@capacitor/app';
 import { reconnectSocket } from './socket';
 import { api } from './api';
 
+export async function requestWebNotificationPermission() {
+  if (typeof window !== 'undefined' && 'Notification' in window) {
+    if (Notification.permission === 'default') {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+export function showWebNotification(title, body) {
+  if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+    try {
+      new Notification(title, {
+        body,
+        icon: '/favicon.ico',
+      });
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export async function syncFcmToken(tokenValue) {
   if (!tokenValue) return;
-  const lastSavedToken = localStorage.getItem('barterly_fcm_token');
   try {
     const authToken = localStorage.getItem('barterly_token');
     if (authToken) {
@@ -19,6 +43,7 @@ export async function syncFcmToken(tokenValue) {
 }
 
 export async function initPushNotifications() {
+  requestWebNotificationPermission();
   try {
     const permStatus = await PushNotifications.checkPermissions();
     
@@ -71,7 +96,7 @@ export async function initPushNotifications() {
         syncFcmToken(currentToken);
       }
     });
-  } catch (err) {
+  } catch {
     console.warn('[Barterly App] Capacitor App resume listener not supported on web');
   }
 }

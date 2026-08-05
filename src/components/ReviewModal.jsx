@@ -29,7 +29,7 @@ export default function ReviewModal() {
   // --- Step 1: Private Audit States ---
   const [punctuality, setPunctuality] = useState(5);
   const [skillQuality, setSkillQuality] = useState(5);
-  const [communication, setCommunication] = useState(5);
+  const [communication] = useState(5);
   const [safetyMet, setSafetyMet] = useState(true);
   const [privateNotes, setPrivateNotes] = useState('');
 

@@ -35,10 +35,11 @@ export const userProfileSchema = z.object({
   verificationType: z.string().nullable().optional(),
   badge: z.string().nullable().optional(),
 
-  // Phone, Email OTP, Google Linkage, Complete profile fields
+  // Phone, Email OTP, LinkedIn & Profile fields
   phoneNumber: z.string().nullable().optional(),
   phoneVerified: z.boolean().default(false),
   emailVerified: z.boolean().default(false),
+  linkedInId: z.string().nullable().optional(),
   googleLinked: z.boolean().default(false),
   googleEmail: z.string().nullable().optional(),
   profilePhotoUrl: z.string().nullable().optional(),
@@ -69,10 +70,11 @@ export const userUpdateSchema = z.object({
   verificationType: z.string().nullable().optional(),
   badge: z.string().nullable().optional(),
 
-  // Phone, Email OTP, Google Linkage, Complete profile fields
+  // Phone, Email OTP, LinkedIn & Profile fields
   phoneNumber: z.string().nullable().optional(),
   phoneVerified: z.boolean().optional(),
   emailVerified: z.boolean().optional(),
+  linkedInId: z.string().nullable().optional(),
   googleLinked: z.boolean().optional(),
   googleEmail: z.string().nullable().optional(),
   profilePhotoUrl: z.string().nullable().optional(),
@@ -83,6 +85,19 @@ export const userUpdateSchema = z.object({
   creditLedger: z.array(z.any()).optional(),
   peerBadges: z.array(z.string()).optional()
 });
+
+const DISPOSABLE_DOMAINS = new Set([
+  'yopmail.com', 'dispostable.com', 'mailinator.com', 'tempmail.com',
+  'guerrillamail.com', '10minutemail.com', 'trashmail.com', 'tempmail.net',
+  'fakemail.net', 'getnada.com', 'throwawaymail.com', 'sharklasers.com',
+  'gmx.com', 'my10minutemail.com', 'burnermail.io', 'mailnesia.com'
+]);
+
+export function isDisposableEmail(email) {
+  if (!email || typeof email !== 'string' || !email.includes('@')) return false;
+  const domain = email.split('@').pop().toLowerCase().trim();
+  return DISPOSABLE_DOMAINS.has(domain);
+}
 
 export const authSchema = z.object({
   email: z.string().email('Valid email is required'),

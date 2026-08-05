@@ -10,7 +10,7 @@ export default function MatchesPage() {
 
   useEffect(() => {
     fetchMatches();
-  }, []);
+  }, [fetchMatches]);
 
   const handleProposeChain = async (cycle, idx) => {
     setProposingIndex(idx);

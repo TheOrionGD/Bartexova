@@ -58,7 +58,7 @@ export async function getGPSLocation() {
         if (permStatus.state === 'denied') {
           throw new Error('Location permission is currently blocked in your browser site settings. Click the site settings/lock icon in your browser address bar to allow location access.');
         }
-      } catch (e) {
+      } catch {
         // Ignore
       }
     }
@@ -78,7 +78,7 @@ export async function getGPSLocation() {
       });
     } catch (err) {
       if (err.code === 1) {
-        throw new Error('Location permission was denied. Please click the lock/settings icon in your browser address bar and grant Location access for this website.');
+        throw new Error('Location permission was denied. Please click the lock/settings icon in your browser address bar and grant Location access for this website.', { cause: err });
       }
 
       try {
@@ -89,13 +89,13 @@ export async function getGPSLocation() {
         });
       } catch (fallbackErr) {
         if (fallbackErr.code === 1) {
-          throw new Error('Location permission was denied. Please allow location access in your browser site settings.');
+          throw new Error('Location permission was denied. Please allow location access in your browser site settings.', { cause: fallbackErr });
         } else if (fallbackErr.code === 3) {
-          throw new Error('GPS positioning timed out. Please make sure location services are turned on on your device.');
+          throw new Error('GPS positioning timed out. Please make sure location services are turned on on your device.', { cause: fallbackErr });
         } else if (fallbackErr.code === 2) {
-          throw new Error('GPS position unavailable. Please type your neighborhood name manually.');
+          throw new Error('GPS position unavailable. Please type your neighborhood name manually.', { cause: fallbackErr });
         } else {
-          throw new Error(fallbackErr.message || 'Unable to retrieve GPS position. Please enter your neighborhood manually.');
+          throw new Error(fallbackErr.message || 'Unable to retrieve GPS position. Please enter your neighborhood manually.', { cause: fallbackErr });
         }
       }
     }

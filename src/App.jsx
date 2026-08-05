@@ -4,16 +4,23 @@ import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
 import PageTransition from './components/PageTransition';
 import SplashScreen from './components/SplashScreen';
+import LoadingScreen from './components/LoadingScreen';
+import NotificationToast from './components/NotificationToast';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import ChatModal from './components/ChatModal';
 import ReviewModal from './components/ReviewModal';
 import { initPushNotifications } from './services/notifications';
+import CinematicParticleCanvas from './CinematicParticleCanvas';
+
+import { syncStatusBarTheme, initNativeKeyboard } from './services/nativeUX';
 
 export default function App() {
   const {
+    theme,
     token,
     userProfile,
+    loading,
     fetchCurrentUser,
     fetchMatches,
     fetchTrades,
@@ -27,7 +34,17 @@ export default function App() {
   const [appFlow, setAppFlow] = useState('splash');
 
   useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    syncStatusBarTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
     initPushNotifications();
+    initNativeKeyboard();
   }, []);
 
   useEffect(() => {
@@ -37,7 +54,7 @@ export default function App() {
       fetchTrades();
       fetchSessions();
     }
-  }, [token]);
+  }, [token, fetchCurrentUser, fetchMatches, fetchTrades, fetchSessions]);
 
   // After splash: if already logged in skip landing
   const handleSplashDone = () => {
@@ -70,6 +87,17 @@ export default function App() {
 
   return (
     <>
+      {/* Global Cinematic Monochrome 3D Particle Canvas */}
+      <CinematicParticleCanvas />
+
+      {/* Real-time In-App Notification Toast Banner */}
+      <NotificationToast />
+
+      {/* Backend Hydration Gate Loader: hold loading screen while logged-in profile loads */}
+      {token && !userProfile && loading && (
+        <LoadingScreen message="Connecting to Barterly network & loading your profile..." />
+      )}
+
       {/* Splash — always rendered initially, fades away */}
       {appFlow === 'splash' && (
         <SplashScreen onDone={handleSplashDone} />

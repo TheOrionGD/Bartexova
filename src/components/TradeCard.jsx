@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../store/useStore';
-import { MessageSquare, CheckCircle, XCircle, Clock, Check, Calendar, Repeat, AlertTriangle } from 'lucide-react';
+import { MessageSquare, CheckCircle, XCircle, Clock, Check, Calendar, Repeat, AlertTriangle, Linkedin } from 'lucide-react';
 
 export default function TradeCard({ trade }) {
   const { userProfile, updateTradeStatus, updateSessionStatus, openChat } = useStore();
@@ -160,6 +160,18 @@ export default function TradeCard({ trade }) {
           <MessageSquare className="w-3.5 h-3.5" />
           Open Chat
         </button>
+
+        {partnerDetails?.linkedInId && (
+          <a
+            href={partnerDetails.linkedInId.startsWith('http') ? partnerDetails.linkedInId : `https://www.linkedin.com/in/${partnerDetails.linkedInId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-[#0a66c2] hover:bg-[#084e96] text-white py-2 px-3 text-xs font-label font-bold rounded-btn flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+          >
+            <Linkedin className="w-3.5 h-3.5 fill-current" />
+            LinkedIn Profile
+          </a>
+        )}
 
         {trade.status === 'proposed' && (
           <>

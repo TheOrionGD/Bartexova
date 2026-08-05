@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../store/useStore';
 import SkillBadge from './SkillBadge';
-import { Sparkles, MapPin, Star, Send, Check, Calendar, Repeat } from 'lucide-react';
+import { Sparkles, MapPin, Star, Send, Check, Calendar, Repeat, Linkedin } from 'lucide-react';
 
 export default function MatchCard({ match }) {
   const { proposeTrade } = useStore();
@@ -62,6 +62,17 @@ export default function MatchCard({ match }) {
             <p className="text-sm text-secondary line-clamp-2 mt-0.5">{match.matchedUser.bio}</p>
           )}
         </div>
+        {match.matchedUser.linkedInId && (
+          <a
+            href={match.matchedUser.linkedInId.startsWith('http') ? match.matchedUser.linkedInId : `https://www.linkedin.com/in/${match.matchedUser.linkedInId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-[#0a66c2] hover:bg-[#084e96] text-white p-2 rounded-full text-xs font-bold flex items-center gap-1 transition-colors shadow-sm shrink-0"
+            title="View LinkedIn Profile"
+          >
+            <Linkedin className="w-4 h-4 fill-current" />
+          </a>
+        )}
       </div>
 
       {/* Reciprocal Trade Breakdown */}
