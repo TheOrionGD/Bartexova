@@ -60,7 +60,7 @@ export async function registerWithEmail(email, password) {
 }
 
 export async function loginWithGoogle(fallbackEmail) {
-  // 1. Native Mobile Capacitor Device Flow (Google Play Services overlay)
+  // 1. Native Mobile Capacitor Device Flow
   if (Capacitor.isNativePlatform()) {
     try {
       console.log('[Barterly Auth] Attempting native Capacitor Google Auth...');
@@ -76,8 +76,29 @@ export async function loginWithGoogle(fallbackEmail) {
       }
       throw new Error('Google Sign-In failed to retrieve a verified email address.');
     } catch (nativeErr) {
-      console.warn('[Barterly Native Auth] Native Google sign-in failed or cancelled:', nativeErr);
-      throw new Error(nativeErr.message || 'Google Sign-In was cancelled or failed.');
+      console.warn('[Barterly Native Auth] Native Google sign-in failed:', nativeErr.message || nativeErr);
+      
+      // Attempt Web Popup fallback on native device if supported
+      try {
+        await initFirebaseFromBackend();
+        if (auth && googleProvider && isInitialized) {
+          const cred = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
+          const token = await cred.user.getIdToken();
+          const googleEmail = cred.user.email;
+          if (googleEmail) {
+            const res = await api.googleFallback(googleEmail);
+            return { user: cred.user, token: res.token || token };
+          }
+        }
+      } catch (popupFallbackErr) {
+        console.warn('[Barterly Fallback Auth] Popup fallback failed:', popupFallbackErr.message);
+      }
+
+      if (nativeErr.message && nativeErr.message.includes('No credentials available')) {
+        throw new Error('Google Sign-In: No accounts found or SHA-1 fingerprint mismatch. Please add SHA-1 (0A:DE:C9:10:AC:CD:5F:ED:BD:C0:C2:E0:EF:91:D1:08:92:3B:60:65) to your Firebase Console, or sign in with Email Code!');
+      }
+
+      throw new Error(nativeErr.message || 'Google Sign-In failed. Please use Email + 7-Digit OTP code login.');
     }
   }
 
