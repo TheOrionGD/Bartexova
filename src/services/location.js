@@ -1,78 +1,110 @@
+import { Geolocation } from '@capacitor/geolocation';
+import { Capacitor } from '@capacitor/core';
+
 /**
- * Smart Geolocation service with high accuracy, low accuracy fallback,
- * permissions check, and reverse geocoding via OpenStreetMap (Nominatim).
+ * Smart Geolocation service supporting native Capacitor consent dialogs (Android/iOS)
+ * and HTML5 browser fallback, combined with OpenStreetMap (Nominatim) reverse geocoding.
  */
 export async function getGPSLocation() {
-  if (!navigator.geolocation) {
-    throw new Error('Geolocation is not supported by your browser.');
-  }
+  let lat = null;
+  let lon = null;
 
-  // Check secure context (Geolocation requires HTTPS or localhost)
-  if (
-    typeof window !== 'undefined' &&
-    window.isSecureContext === false &&
-    !window.location.hostname.includes('localhost') &&
-    window.location.hostname !== '127.0.0.1'
-  ) {
-    throw new Error('GPS Geolocation requires a secure (HTTPS) connection or localhost. Please check your site URL.');
-  }
-
-  // Differentiate permissions state if supported by browser
-  if (navigator.permissions && navigator.permissions.query) {
+  // 1. Native Capacitor Platform Handling
+  if (Capacitor.isNativePlatform()) {
     try {
-      const permStatus = await navigator.permissions.query({ name: 'geolocation' });
-      if (permStatus.state === 'denied') {
-        throw new Error('Location permission is currently blocked in your browser site settings. Click the site settings/lock icon in your browser address bar to allow location access.');
+      const permStatus = await Geolocation.checkPermissions();
+      if (permStatus.location === 'prompt' || permStatus.location === 'prompt-with-rationale') {
+        const req = await Geolocation.requestPermissions();
+        if (req.location !== 'granted') {
+          throw new Error('Location permission was denied. Please allow location access in your device settings.');
+        }
+      } else if (permStatus.location === 'denied') {
+        throw new Error('Location permission is denied in App Settings. Please grant Location access in Android App Settings.');
       }
-    } catch (e) {
-      // Permission API query failed or unsupported permission name, proceed to getCurrentPosition
+
+      const position = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 30000
+      });
+      lat = position.coords.latitude;
+      lon = position.coords.longitude;
+    } catch (err) {
+      console.warn('[Capacitor Geolocation] Native fetch error, falling back to browser API:', err.message);
+      if (err.message && err.message.includes('denied')) {
+        throw err;
+      }
     }
   }
 
-  const tryGetPosition = (options) => {
-    return new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, options);
-    });
-  };
-
-  let position;
-  try {
-    // Attempt 1: High Accuracy with 10s timeout
-    position = await tryGetPosition({
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 30000
-    });
-  } catch (err) {
-    // If user explicitly denied permission (code 1), do not retry with low accuracy
-    if (err.code === 1) {
-      throw new Error('Location permission was denied. Please click the lock/settings icon in your browser address bar and grant Location access for this website.');
+  // 2. Web Browser Geolocation Fallback
+  if (lat === null || lon === null) {
+    if (!navigator.geolocation) {
+      throw new Error('Geolocation is not supported by your browser.');
     }
 
-    // Attempt 2: Fallback to Low Accuracy (Wi-Fi/Cell/IP triangulation) with 15s timeout
+    if (
+      typeof window !== 'undefined' &&
+      window.isSecureContext === false &&
+      !window.location.hostname.includes('localhost') &&
+      window.location.hostname !== '127.0.0.1'
+    ) {
+      throw new Error('GPS Geolocation requires a secure (HTTPS) connection or localhost. Please check your site URL.');
+    }
+
+    if (navigator.permissions && navigator.permissions.query) {
+      try {
+        const permStatus = await navigator.permissions.query({ name: 'geolocation' });
+        if (permStatus.state === 'denied') {
+          throw new Error('Location permission is currently blocked in your browser site settings. Click the site settings/lock icon in your browser address bar to allow location access.');
+        }
+      } catch (e) {
+        // Ignore
+      }
+    }
+
+    const tryGetPosition = (options) => {
+      return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, options);
+      });
+    };
+
+    let position;
     try {
       position = await tryGetPosition({
-        enableHighAccuracy: false,
-        timeout: 15000,
-        maximumAge: 60000
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 30000
       });
-    } catch (fallbackErr) {
-      if (fallbackErr.code === 1) {
-        throw new Error('Location permission was denied. Please allow location access in your browser site settings.');
-      } else if (fallbackErr.code === 3) {
-        throw new Error('GPS positioning timed out. Please make sure location services are turned on on your device.');
-      } else if (fallbackErr.code === 2) {
-        throw new Error('GPS position unavailable. Please type your neighborhood name manually.');
-      } else {
-        throw new Error(fallbackErr.message || 'Unable to retrieve GPS position. Please enter your neighborhood manually.');
+    } catch (err) {
+      if (err.code === 1) {
+        throw new Error('Location permission was denied. Please click the lock/settings icon in your browser address bar and grant Location access for this website.');
+      }
+
+      try {
+        position = await tryGetPosition({
+          enableHighAccuracy: false,
+          timeout: 15000,
+          maximumAge: 60000
+        });
+      } catch (fallbackErr) {
+        if (fallbackErr.code === 1) {
+          throw new Error('Location permission was denied. Please allow location access in your browser site settings.');
+        } else if (fallbackErr.code === 3) {
+          throw new Error('GPS positioning timed out. Please make sure location services are turned on on your device.');
+        } else if (fallbackErr.code === 2) {
+          throw new Error('GPS position unavailable. Please type your neighborhood name manually.');
+        } else {
+          throw new Error(fallbackErr.message || 'Unable to retrieve GPS position. Please enter your neighborhood manually.');
+        }
       }
     }
+
+    lat = position.coords.latitude;
+    lon = position.coords.longitude;
   }
 
-  const lat = position.coords.latitude;
-  const lon = position.coords.longitude;
-
-  // Reverse geocoding via OpenStreetMap (Nominatim)
+  // 3. Reverse Geocoding via OpenStreetMap (Nominatim)
   let area = '';
   let fullAddress = '';
   try {
