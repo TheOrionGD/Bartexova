@@ -80,7 +80,7 @@ export default function App() {
 
       {/* Main App Shell */}
       {appFlow === 'app' && (
-        <div className="min-h-screen flex flex-col bg-background text-on-surface font-body selection:bg-primary selection:text-white">
+        <div className="min-h-screen min-h-[100dvh] w-full max-w-full flex flex-col bg-background text-on-surface font-body selection:bg-primary selection:text-white overflow-x-hidden">
           {/* Top Header Navbar */}
           <Navbar />
 

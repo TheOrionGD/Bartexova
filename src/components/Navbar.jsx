@@ -8,8 +8,13 @@ export default function Navbar() {
   const activeTradesCount = trades.filter(t => t.status === 'proposed' || t.status === 'accepted').length;
 
   return (
-    <header className="sticky top-0 z-40 bg-surface border-b-2 border-on-surface shadow-sm">
-      <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+    <header className="sticky top-0 z-40 bg-surface shadow-sm">
+      {/* 1.5 cm Blank Off-White Top Layer Before Header */}
+      <div className="top-blank-offwhite-layer pointer-events-none select-none" aria-hidden="true" />
+
+      {/* Main Navbar Bar */}
+      <div className="border-b-2 border-on-surface bg-surface">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
         {/* Brand Logo */}
         <div 
           onClick={() => setActiveTab('browse')}
@@ -50,6 +55,7 @@ export default function Navbar() {
             </button>
           </div>
         )}
+      </div>
       </div>
     </header>
   );

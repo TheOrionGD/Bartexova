@@ -8,13 +8,30 @@
   --on-surface-color: #1b1b1b;
 }
 
+html, body, #root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
 body {
   background-color: var(--bg-color);
   color: var(--on-surface-color);
   font-family: 'Work Sans', sans-serif;
-  margin: 0;
-  padding: 0;
-  overflow-x: hidden;
+}
+
+/* Dedicated Top Blank Off-White Layer (1.5 cm) before Header for Mobile Phone Resolution */
+.top-blank-offwhite-layer {
+  height: calc(1.5cm + env(safe-area-inset-top, 0px));
+  min-height: 1.5cm;
+  background-color: #faf8f5;
+  border-bottom: 1px solid rgba(27, 27, 27, 0.08);
+  width: 100%;
+  flex-shrink: 0;
 }
 
 /* Custom scrollbars for clean tactile interface */

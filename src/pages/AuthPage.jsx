@@ -237,8 +237,11 @@ export default function AuthPage({ onAuthSuccess }) {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4">
-      <div className="w-full max-w-lg bg-white rounded-container border-2 border-on-surface shadow-[4px_4px_0px_#1b1b1b] p-6 sm:p-8">
+    <div className="min-h-screen bg-background flex flex-col justify-start items-center">
+      {/* 1.5 cm Blank Off-White Top Layer Before Header */}
+      <div className="top-blank-offwhite-layer pointer-events-none select-none sticky top-0 z-50" aria-hidden="true" />
+      
+      <div className="w-full max-w-lg bg-white rounded-container border-2 border-on-surface shadow-[4px_4px_0px_#1b1b1b] p-6 sm:p-8 my-6 mx-4 sm:mx-auto">
         {/* Brand Header */}
         <div className="text-center mb-6">
           <img

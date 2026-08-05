@@ -70,7 +70,9 @@ export default function LandingPage({ onGetStarted }) {
 
   return (
     <div className={`min-h-screen flex flex-col bg-slate-50 transition-opacity duration-500 ${visible ? 'opacity-100' : 'opacity-0'}`}>
-      
+      {/* 1.5 cm Blank Off-White Top Layer Before Header */}
+      <div className="top-blank-offwhite-layer pointer-events-none select-none sticky top-0 z-50" aria-hidden="true" />
+
       {/* HERO SECTION */}
       <section
         className="relative flex flex-col items-center justify-center text-center pt-16 pb-16 px-6 overflow-hidden"
