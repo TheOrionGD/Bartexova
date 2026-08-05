@@ -61,9 +61,9 @@ export default function App() {
     }
   }, [token, userProfile, appFlow]);
 
-  // When logged out (token cleared), return to landing page
+  // When logged out (token cleared while in app), return to landing page
   useEffect(() => {
-    if (!token && (appFlow === 'app' || appFlow === 'auth')) {
+    if (!token && appFlow === 'app') {
       setAppFlow('landing');
     }
   }, [token, appFlow]);

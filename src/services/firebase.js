@@ -66,34 +66,25 @@ export async function loginWithGoogle(fallbackEmail) {
       console.log('[Barterly Auth] Attempting native Capacitor Google Auth...');
       const result = await FirebaseAuthentication.signInWithGoogle();
       const user = result?.user;
-      const googleEmail = user?.email || fallbackEmail;
-      const displayName = user?.displayName || googleEmail?.split('@')[0] || 'Google Member';
-      const uid = user?.uid;
-
+      const googleEmail = user?.email;
       if (googleEmail) {
         const res = await api.googleFallback(googleEmail);
         return {
-          user: { email: googleEmail, displayName, uid, photoURL: user?.photoUrl },
+          user: { email: googleEmail, displayName: user?.displayName || googleEmail.split('@')[0], uid: user?.uid, photoURL: user?.photoUrl },
           token: res.token
         };
       }
+      throw new Error('Google Sign-In failed to retrieve a verified email address.');
     } catch (nativeErr) {
       console.warn('[Barterly Native Auth] Native Google sign-in failed or cancelled:', nativeErr);
-      if (nativeErr.message?.includes('canceled') || nativeErr.code === '12501' || nativeErr.message?.includes('closed')) {
-        throw new Error('Google Sign-In was cancelled.');
-      }
-      if (fallbackEmail) {
-        const res = await api.googleFallback(fallbackEmail);
-        return { user: res.user, token: res.token };
-      }
+      throw new Error(nativeErr.message || 'Google Sign-In was cancelled or failed.');
     }
   }
 
-  // 2. Strict Web Browser Popup Flow (Using browserPopupRedirectResolver to prohibit redirects)
+  // 2. Strict Web Browser Popup Flow
   await initFirebaseFromBackend();
   if (auth && googleProvider && isInitialized) {
     try {
-      // Force strict popup resolver so Firebase JS never auto-redirects
       const cred = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
       const token = await cred.user.getIdToken();
       const googleEmail = cred.user.email;
@@ -101,29 +92,20 @@ export async function loginWithGoogle(fallbackEmail) {
         const res = await api.googleFallback(googleEmail);
         return { user: cred.user, token: res.token || token };
       }
-      return { user: cred.user, token };
+      throw new Error('No verified email returned from Google authentication.');
     } catch (popupErr) {
       console.warn('[Barterly Firebase] signInWithPopup error:', popupErr.message, popupErr.code);
       if (popupErr.code === 'auth/popup-closed-by-user' || popupErr.code === 'auth/cancelled-popup-request') {
         throw new Error('Google Sign-In popup was closed before completing.');
       }
-      
-      // If mock mode, fallback email available, or storage partitioning error occurs:
-      if (fallbackEmail) {
-        console.log('[Barterly Firebase] Popup failed, using fallback email:', fallbackEmail);
-        const res = await api.googleFallback(fallbackEmail);
-        return { user: res.user, token: res.token };
+      if (popupErr.code === 'auth/unauthorized-domain') {
+        throw new Error('This domain is not authorized for Google Sign-In in Firebase Console. Please use Email + OTP login.');
       }
-
-      // Signal caller to ask for email fallback
-      throw new Error('MISSING_FALLBACK_EMAIL');
+      throw new Error(`Google Sign-In popup error (${popupErr.code || popupErr.message}). Please use Email + OTP code login!`);
     }
   }
 
-  // 3. Standalone Fallback Auth Mode
-  const email = fallbackEmail || 'google.user@barterly.org';
-  const res = await api.googleFallback(email);
-  return { user: res.user, token: res.token };
+  throw new Error('Google Authentication service is unavailable. Please sign in with Email + 7-Digit OTP code!');
 }
 
 export async function logoutUser() {

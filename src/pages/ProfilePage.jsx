@@ -174,12 +174,15 @@ export default function ProfilePage() {
     }
     setLinkingGoogle(true);
     try {
-      let fallbackEmail = '';
-      const res = await loginWithGoogle(userProfile.email);
-      const googleEmail = res.user?.email || fallbackEmail || userProfile.email;
+      const res = await loginWithGoogle();
+      const googleEmail = res.user?.email;
+
+      if (!googleEmail) {
+        throw new Error('No verified email returned from Google authentication.');
+      }
 
       if (googleEmail.trim().toLowerCase() !== userProfile.email.trim().toLowerCase()) {
-        alert(`❌ Link Failed: Google account email (${googleEmail}) does not match your Barterly account email (${userProfile.email}). Account emails must match to enable Google login!`);
+        alert(`❌ Link Failed: Google account email (${googleEmail}) does not match your Barterly account email (${userProfile.email}). Both emails must match!`);
         return;
       }
 
@@ -187,7 +190,7 @@ export default function ProfilePage() {
       alert(`✅ Google Account (${googleEmail}) successfully linked to your Barterly profile!`);
       await fetchCurrentUser();
     } catch (err) {
-      alert(`Google account linking failed: ${err.message}`);
+      alert(`Google account linking failed: ${err.message}\n\nTip: You can also verify your email ownership using the "Send Mail OTP Code" button below!`);
     } finally {
       setLinkingGoogle(false);
     }
