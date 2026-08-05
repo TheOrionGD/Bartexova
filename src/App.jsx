@@ -59,7 +59,14 @@ export default function App() {
     if (token && userProfile && appFlow === 'auth') {
       setAppFlow('app');
     }
-  }, [token, userProfile]);
+  }, [token, userProfile, appFlow]);
+
+  // When logged out (token cleared), return to landing page
+  useEffect(() => {
+    if (!token && (appFlow === 'app' || appFlow === 'auth')) {
+      setAppFlow('landing');
+    }
+  }, [token, appFlow]);
 
   return (
     <>
@@ -85,7 +92,7 @@ export default function App() {
           <Navbar />
 
           {/* Main Content Area — card-push transitions */}
-          <main className="flex-1 pb-28 overflow-hidden">
+          <main className="flex-1 flex flex-col">
             <PageTransition activeTab={activeTab} />
           </main>
 
@@ -93,7 +100,7 @@ export default function App() {
           <BottomNav />
 
           {/* Footer */}
-          <footer className="bg-surface border-t-2 border-on-surface py-4 px-4 text-center text-xs text-secondary mt-auto mb-20 sm:mb-0">
+          <footer className="bg-surface border-t-2 border-on-surface py-4 px-4 text-center text-xs text-secondary pb-24 sm:pb-6">
             <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 font-label font-bold text-on-surface">
                 <span>BARTERLY</span>

@@ -264,7 +264,7 @@ export default function ProfilePage() {
                   Status: {userProfile?.neighborhoodStatus || 'Resident'}
                 </span>
                 <span className="text-[9px] font-label uppercase font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.2 rounded">
-                  Response Rate: {userProfile?.responseRate || 98}% (Avg &lt;45 min)
+                  Response Rate: {userProfile?.responseRate !== undefined && userProfile?.responseRate !== null ? `${userProfile.responseRate}%` : 'N/A (New Member)'}
                 </span>
               </div>
             </div>
@@ -282,7 +282,7 @@ export default function ProfilePage() {
               <span className="block text-[10px] font-label uppercase font-bold text-amber-900">Endorsement Score</span>
               <div className="flex items-center justify-center gap-1 text-base font-headline font-extrabold text-amber-900 mt-1">
                 <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-                {userProfile?.publicAverageRating || userProfile?.averageRating ? (userProfile.publicAverageRating || userProfile.averageRating).toFixed(1) : '5.0'}
+                {(userProfile?.publicAverageRating || userProfile?.averageRating) ? (userProfile.publicAverageRating || userProfile.averageRating).toFixed(1) : 'No Ratings'}
               </div>
             </div>
 
@@ -309,7 +309,7 @@ export default function ProfilePage() {
               <span className="block text-[10px] font-label uppercase font-bold text-blue-900">Response Rate</span>
               <div className="flex items-center justify-center gap-1 text-base font-headline font-extrabold text-blue-950 mt-1">
                 <ShieldCheck className="w-4 h-4 text-blue-700" />
-                {userProfile?.responseRate || 98}%
+                {userProfile?.responseRate !== undefined && userProfile?.responseRate !== null ? `${userProfile.responseRate}%` : 'N/A'}
               </div>
             </div>
           </div>
@@ -322,7 +322,7 @@ export default function ProfilePage() {
             <div className="flex items-center justify-between">
               <span className="font-label text-xs uppercase font-bold text-amber-900">Time-Banking Credit Balance</span>
               <span className="bg-amber-400 text-slate-950 font-bold text-xs px-2.5 py-0.5 rounded-full">
-                {userProfile?.timeCredits !== undefined ? userProfile.timeCredits.toFixed(1) : '2.0'} Credits
+                {userProfile?.timeCredits !== undefined ? userProfile.timeCredits.toFixed(1) : '0.0'} Credits
               </span>
             </div>
             <p className="text-[11px] text-amber-800 font-body">
@@ -355,17 +355,9 @@ export default function ProfilePage() {
                 ))}
               </div>
             ) : (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="bg-emerald-100 text-emerald-900 font-bold text-[11px] px-2.5 py-1 rounded-full border border-emerald-300">
-                  🏆 14x Clear Explainer
-                </span>
-                <span className="bg-emerald-100 text-emerald-900 font-bold text-[11px] px-2.5 py-1 rounded-full border border-emerald-300">
-                  🏆 12x Technical Pro
-                </span>
-                <span className="bg-emerald-100 text-emerald-900 font-bold text-[11px] px-2.5 py-1 rounded-full border border-emerald-300">
-                  🏆 9x Super Patient
-                </span>
-              </div>
+              <p className="text-xs text-emerald-800 font-body pt-1 italic">
+                No skill endorsements received yet. Complete trades to earn badges!
+              </p>
             )}
           </div>
         </div>

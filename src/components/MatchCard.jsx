@@ -54,7 +54,7 @@ export default function MatchCard({ match }) {
             {match.matchedUser.averageRating !== undefined && (
               <span className="inline-flex items-center gap-0.5 text-xs font-label bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-300">
                 <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                {match.matchedUser.averageRating ? match.matchedUser.averageRating.toFixed(1) : '0.0'}
+                {match.matchedUser.averageRating ? match.matchedUser.averageRating.toFixed(1) : 'New'}
               </span>
             )}
           </h3>

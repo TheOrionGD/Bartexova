@@ -241,9 +241,18 @@ export async function recalculateUserReputation(db, userIdStr) {
     ? parseFloat(((noShowCount / totalTrackedSessions) * 100).toFixed(1))
     : 0.0;
 
-  // 4. Response Rate Simulation / Calculation
-  const responseRate = 98; // High baseline response rate percentage
-  const isVerifiedCommunityMember = totalCompletedTrades >= 5 && (publicAvgRating >= 4.5 || avgRating >= 4.5) && responseRate >= 90;
+  // 4. Response Rate Calculation (% of received trade proposals responded to)
+  const receivedProposals = await db.collection('trades').find({
+    targetUserId: targetId
+  }).toArray();
+
+  let responseRate = null;
+  if (receivedProposals.length > 0) {
+    const respondedCount = receivedProposals.filter(t => t.status === 'accepted' || t.status === 'completed' || t.status === 'cancelled').length;
+    responseRate = Math.round((respondedCount / receivedProposals.length) * 100);
+  }
+
+  const isVerifiedCommunityMember = totalCompletedTrades >= 5 && (publicAvgRating >= 4.5 || avgRating >= 4.5) && (responseRate !== null && responseRate >= 90);
 
   // Atomic denormalize on user document via findOneAndUpdate
   const query = {

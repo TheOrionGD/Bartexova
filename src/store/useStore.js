@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api } from '../services/api';
+import { logoutUser } from '../services/firebase';
 
 export const useStore = create((set, get) => ({
   token: localStorage.getItem('barterly_token') || null,
@@ -25,6 +26,7 @@ export const useStore = create((set, get) => ({
   },
 
   logout: () => {
+    logoutUser().catch(err => console.warn('Firebase logout warning:', err));
     localStorage.removeItem('barterly_token');
     localStorage.removeItem('barterly_user_email');
     set({

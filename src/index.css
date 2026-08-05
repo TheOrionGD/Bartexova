@@ -24,10 +24,10 @@ body {
   font-family: 'Work Sans', sans-serif;
 }
 
-/* Dedicated Top Blank Off-White Layer (1.5 cm) before Header for Mobile Phone Resolution */
+/* Dedicated Top Blank Off-White Layer before Header for Mobile Phone Resolution */
 .top-blank-offwhite-layer {
-  height: calc(1.5cm + env(safe-area-inset-top, 0px));
-  min-height: 1.5cm;
+  height: env(safe-area-inset-top, 12px);
+  min-height: 12px;
   background-color: #faf8f5;
   border-bottom: 1px solid rgba(27, 27, 27, 0.08);
   width: 100%;

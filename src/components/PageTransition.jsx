@@ -51,7 +51,7 @@ export default function PageTransition({ activeTab }) {
   return (
     <div
       key={displayTab}
-      className={`page-card ${animating ? (direction === 'right' ? 'page-enter-right' : 'page-enter-left') : ''}`}
+      className={`page-card w-full max-w-full flex-1 ${animating ? (direction === 'right' ? 'page-enter-right' : 'page-enter-left') : ''}`}
     >
       <PageComponent />
     </div>
