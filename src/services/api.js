@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000/api';
+const API_BASE = import.meta.env?.VITE_API_BASE || 'http://localhost:4000/api';
 
 async function request(endpoint, options = {}, retries = 2) {
   const token = localStorage.getItem('barterly_token');
