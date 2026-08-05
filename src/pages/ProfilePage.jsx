@@ -87,42 +87,23 @@ export default function ProfilePage() {
     setSkillsWanted(skillsWanted.filter((_, i) => i !== index));
   };
 
-  // HTML5 Geolocation & Reverse Geocoder
-  const handleFetchLocation = () => {
-    if (!navigator.geolocation) {
-      setLocStatus('Geolocation is not supported by your browser.');
-      return;
-    }
+  // Smart Geolocation & Reverse Geocoder
+  const handleFetchLocation = async () => {
     setLocLoading(true);
-    setLocStatus('Fetching GPS coordinates...');
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const lat = position.coords.latitude;
-        const lon = position.coords.longitude;
-        setLatitude(lat);
-        setLongitude(lon);
-        setLocLoading(false);
-        setLocStatus(`GPS Location Detected: ${lat.toFixed(4)}, ${lon.toFixed(4)}`);
-
-        try {
-          const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
-          const data = await response.json();
-          if (data && data.address) {
-            const area = data.address.neighbourhood || data.address.suburb || data.address.city_district || data.address.town || data.address.city || data.address.county;
-            if (area) {
-              setNeighborhood(area);
-            }
-          }
-        } catch (error) {
-          console.error("Error reverse geocoding:", error);
-        }
-      },
-      (err) => {
-        setLocLoading(false);
-        setLocStatus(`GPS Error: ${err.message || 'Permission Denied'}`);
-      },
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
+    setLocStatus('Requesting GPS coordinates...');
+    try {
+      const loc = await getGPSLocation();
+      setLatitude(loc.latitude);
+      setLongitude(loc.longitude);
+      if (loc.neighborhood) {
+        setNeighborhood(loc.neighborhood);
+      }
+      setLocStatus(`GPS Location Detected: ${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}${loc.neighborhood ? ` (${loc.neighborhood})` : ''}`);
+    } catch (err) {
+      setLocStatus(`GPS Error: ${err.message}`);
+    } finally {
+      setLocLoading(false);
+    }
   };
 
   const handleSave = async (e) => {
