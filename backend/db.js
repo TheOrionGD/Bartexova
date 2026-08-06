@@ -1,6 +1,5 @@
 import { MongoClient, ObjectId } from 'mongodb';
 import dotenv from 'dotenv';
-import path from 'path';
 import fs from 'fs';
 
 // Load .env at top of db module
@@ -62,7 +61,7 @@ class MemoryCollection {
     return { matchedCount: 1, modifiedCount: 1 };
   }
 
-  async findOneAndUpdate(query, update, options = {}) {
+  async findOneAndUpdate(query, update, _options = {}) {
     const doc = await this.findOne(query);
     if (!doc) return { value: null };
     if (update.$set) {

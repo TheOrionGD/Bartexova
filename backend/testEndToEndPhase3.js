@@ -1,4 +1,4 @@
-import { findMatchingSkills, findTwoSidedMatches, findMultiPartyCycles } from './matchingEngine.js';
+import { findMatchingSkills } from './matchingEngine.js';
 
 const TEST_PORT = process.env.PORT || 4000;
 const BASE_URL = `http://localhost:${TEST_PORT}/api`;
@@ -65,11 +65,11 @@ async function runPhase3Tests() {
     };
 
     const resElena = await fetch(`${BASE_URL}/auth/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userElena) });
-    const dataElena = await resElena.json();
+    await resElena.json();
     const resMarco = await fetch(`${BASE_URL}/auth/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userMarco) });
-    const dataMarco = await resMarco.json();
+    await resMarco.json();
     const resChloe = await fetch(`${BASE_URL}/auth/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userChloe) });
-    const dataChloe = await resChloe.json();
+    await resChloe.json();
 
     if (!resElena.ok || !resMarco.ok || !resChloe.ok) {
       throw new Error('User sync failed for cycle test setup');

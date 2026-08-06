@@ -1,6 +1,5 @@
 import admin from 'firebase-admin';
 import dotenv from 'dotenv';
-import path from 'path';
 import fs from 'fs';
 import { connectDb, getDb } from './db.js';
 import './authMiddleware.js'; // Ensures Firebase Admin is initialized

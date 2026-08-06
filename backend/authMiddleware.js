@@ -73,7 +73,7 @@ export async function verifyAuthToken(req, reply) {
         };
       }
     }
-  } catch (err) {
+  } catch {
     // Attempt local database match as fallback
     try {
       const { getDb } = await import('./db.js');
@@ -90,7 +90,7 @@ export async function verifyAuthToken(req, reply) {
           email: req.headers['x-user-email'] || `${token}@barterly.local`
         };
       }
-    } catch (e) {
+    } catch {
       req.user = {
         firebaseUid: token,
         email: req.headers['x-user-email'] || `${token}@barterly.local`

@@ -38,7 +38,10 @@ async function runPhase2AddendumTests() {
       neighborhood: 'Williamsburg',
       bio: 'Piano teacher',
       skillsOffered: [{ title: 'Piano Lessons', category: 'Music' }],
-      skillsWanted: [{ title: 'Web Design', category: 'Design' }]
+      skillsWanted: [{ title: 'Web Design', category: 'Design' }],
+      emailVerified: true,
+      phoneVerified: true,
+      profilePhotoUrl: 'https://example.com/elena.jpg'
     };
 
     const userBPayload = {
@@ -48,7 +51,10 @@ async function runPhase2AddendumTests() {
       neighborhood: 'Williamsburg',
       bio: 'UI/UX Designer',
       skillsOffered: [{ title: 'Web Design', category: 'Design' }],
-      skillsWanted: [{ title: 'Piano Lessons', category: 'Music' }]
+      skillsWanted: [{ title: 'Piano Lessons', category: 'Music' }],
+      emailVerified: true,
+      phoneVerified: true,
+      profilePhotoUrl: 'https://example.com/marco.jpg'
     };
 
     const userCPayload = {
@@ -58,7 +64,10 @@ async function runPhase2AddendumTests() {
       neighborhood: 'Bushwick',
       bio: 'Third party bystander',
       skillsOffered: [{ title: 'Yoga', category: 'Fitness' }],
-      skillsWanted: [{ title: 'Gardening', category: 'Home' }]
+      skillsWanted: [{ title: 'Gardening', category: 'Home' }],
+      emailVerified: true,
+      phoneVerified: true,
+      profilePhotoUrl: 'https://example.com/chloe.jpg'
     };
 
     const resA = await fetch(`${BASE_URL}/auth/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userAPayload) });
@@ -389,13 +398,16 @@ async function runPhase2AddendumTests() {
     // Step 13: Confirm noShowRate Denominator Calculation
     console.log('\n[Step 13] Confirming noShowRate Denominator formula (1 no-show, 1 completed, 2 scheduled)...');
     const userDPayload = {
-      firebaseUid: `p2-uid-dennis-${testId}`,
-      name: 'Dennis Hopper',
-      email: `dennis.${testId}@barterly.local`,
+      firebaseUid: `p2-uid-dan-${testId}`,
+      name: 'Dan Miller',
+      email: `dan.${testId}@barterly.local`,
       neighborhood: 'Greenpoint',
       bio: 'Chef',
       skillsOffered: [{ title: 'Cooking', category: 'Food' }],
-      skillsWanted: [{ title: 'French', category: 'Language' }]
+      skillsWanted: [{ title: 'French', category: 'Language' }],
+      emailVerified: true,
+      phoneVerified: true,
+      profilePhotoUrl: 'https://example.com/dan.jpg'
     };
     const userEPayload = {
       firebaseUid: `p2-uid-eva-${testId}`,
@@ -404,11 +416,14 @@ async function runPhase2AddendumTests() {
       neighborhood: 'Greenpoint',
       bio: 'French Teacher',
       skillsOffered: [{ title: 'French', category: 'Language' }],
-      skillsWanted: [{ title: 'Cooking', category: 'Food' }]
+      skillsWanted: [{ title: 'Cooking', category: 'Food' }],
+      emailVerified: true,
+      phoneVerified: true,
+      profilePhotoUrl: 'https://example.com/eva.jpg'
     };
 
     const resD = await fetch(`${BASE_URL}/auth/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userDPayload) });
-    const dataD = await resD.json();
+    await resD.json();
     const resE = await fetch(`${BASE_URL}/auth/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(userEPayload) });
     const dataE = await resE.json();
 

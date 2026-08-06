@@ -1,5 +1,4 @@
 import dotenv from 'dotenv';
-import nodemailer from 'nodemailer';
 import fs from 'fs';
 
 dotenv.config({ path: './backend/.env' });

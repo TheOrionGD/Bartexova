@@ -2,7 +2,6 @@ import Fastify from 'fastify';
 import fastifyCors from '@fastify/cors';
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
-import path from 'path';
 import fs from 'fs';
 import admin from 'firebase-admin';
 import crypto from 'crypto';
@@ -67,7 +66,9 @@ function idQuery(id) {
   if (ObjectId.isValid(id)) {
     try {
       queries.push({ _id: new ObjectId(id) });
-    } catch (e) { }
+    } catch {
+      // invalid objectid, fallback to string query
+    }
   }
   return { $or: queries };
 }
@@ -737,7 +738,7 @@ fastify.post('/api/auth/sync', async (req, reply) => {
     latitude, longitude, isAndroidDevice,
     trustAgreement, addressMatchAgreement, skillAuthenticityAgreement,
     barterPreference, neighborhoodStatus, verificationType, badge,
-    phoneNumber, phoneVerified, emailVerified, profilePhotoUrl, blockedUsers, idVerified, idVerifiedAt
+    phoneNumber, profilePhotoUrl, blockedUsers, idVerified, idVerifiedAt
   } = result.data;
   const db = getDb();
 
@@ -918,7 +919,7 @@ fastify.put('/api/users/profile', { preHandler: verifyAuthToken }, async (req, r
     latitude, longitude, isAndroidDevice,
     trustAgreement, addressMatchAgreement, skillAuthenticityAgreement,
     barterPreference, neighborhoodStatus, verificationType, badge,
-    phoneNumber, phoneVerified, emailVerified, profilePhotoUrl, blockedUsers, idVerified, idVerifiedAt
+    phoneNumber, profilePhotoUrl, blockedUsers, idVerifiedAt
   } = result.data;
 
   const existingUser = await db.collection('users').findOne({
@@ -1089,14 +1090,14 @@ fastify.post('/api/admin/reset-data', async (_req, reply) => {
 });
 
 // Verified Safe Public Meetup Zones Endpoint
-fastify.get('/api/safe-zones/:neighborhood', async (req, reply) => {
+fastify.get('/api/safe-zones/:neighborhood', async (req, _reply) => {
   const { neighborhood } = req.params;
   const zones = getSafeZonesForNeighborhood(neighborhood);
   return { neighborhood, zones };
 });
 
 // AI Skill Trade Agenda Assistant Endpoint
-fastify.post('/api/ai/suggest-agenda', async (req, reply) => {
+fastify.post('/api/ai/suggest-agenda', async (req, _reply) => {
   const { skillOffered, skillRequested } = req.body || {};
   const topicA = skillOffered || 'Skill Trade';
   const topicB = skillRequested || 'Skill Exchange';
@@ -1117,7 +1118,7 @@ fastify.post('/api/ai/suggest-agenda', async (req, reply) => {
 
 // --- BROWSE & MATCHING ROUTES ---
 
-fastify.get('/api/browse', { preHandler: verifyAuthToken }, async (req, reply) => {
+fastify.get('/api/browse', { preHandler: verifyAuthToken }, async (req, _reply) => {
   const { neighborhood, category, search, minRating } = req.query;
   const db = getDb();
 
@@ -1622,6 +1623,9 @@ fastify.post('/api/reviews', { preHandler: verifyAuthToken }, async (req, reply)
   if (!trade) {
     return reply.status(404).send({ error: 'Cannot review non-existent trade' });
   }
+  if (trade.status !== 'completed') {
+    return reply.status(400).send({ error: 'Cannot review a trade that is not completed' });
+  }
 
   // Determine skills traded for context display
   const tradedSkillsText = trade.offeredByMe && trade.requestedFromTarget
@@ -1693,7 +1697,7 @@ fastify.post('/api/reviews', { preHandler: verifyAuthToken }, async (req, reply)
   return { success: true, review: reviewDoc };
 });
 
-fastify.get('/api/reviews/:userId', async (req, reply) => {
+fastify.get('/api/reviews/:userId', async (req, _reply) => {
   const db = getDb();
   const reviews = await db.collection('reviews').find({ revieweeId: req.params.userId.toString() }).toArray();
   const publicReviews = reviews.filter(r => r.isPublic !== false && (!r.publicEndorsement || r.publicEndorsement.isPublic !== false));

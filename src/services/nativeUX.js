@@ -16,7 +16,7 @@ export async function triggerHaptic(level = 'light') {
       heavy: ImpactStyle.Heavy
     };
     await Haptics.impact({ style: styleMap[level] || ImpactStyle.Light });
-  } catch (e) {
+  } catch {
     // Ignore web fallback or unsupported device error
   }
 }
@@ -34,7 +34,7 @@ export async function triggerHapticNotification(type = 'success') {
       error: NotificationType.Error
     };
     await Haptics.notification({ type: typeMap[type] || NotificationType.Success });
-  } catch (e) {
+  } catch {
     // Ignore fallback
   }
 }
@@ -47,7 +47,7 @@ export async function triggerHapticSelection() {
   try {
     await Haptics.selectionStart();
     await Haptics.selectionChanged();
-  } catch (e) {
+  } catch {
     // Ignore fallback
   }
 }
@@ -77,7 +77,7 @@ export async function syncStatusBarTheme(theme) {
 export function initNativeKeyboard() {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    Keyboard.addListener('keyboardWillShow', (info) => {
+    Keyboard.addListener('keyboardWillShow', (_info) => {
       document.body.classList.add('keyboard-open');
     });
     Keyboard.addListener('keyboardWillHide', () => {

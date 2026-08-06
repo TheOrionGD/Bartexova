@@ -62,7 +62,7 @@ export function findMatchingSkills(offeredList, wantedList) {
       }
       // Category tag match
       else if (offeredCatNorm && wantedCatNorm && offeredCatNorm === wantedCatNorm) {
-        matches.push({ offeredSkill: offered, wantedSkill: wanted, score: 78 });
+        matches.push({ offeredSkill: offered, wantedSkill: wanted, score: 80 });
       }
     }
   }

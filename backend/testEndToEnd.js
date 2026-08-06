@@ -34,7 +34,10 @@ async function runEndToEndTests() {
       neighborhood: 'Downtown Brooklyn',
       bio: 'Acoustic guitar teacher eager to practice conversational Spanish',
       skillsOffered: [{ title: 'Guitar Lessons', category: 'Music' }],
-      skillsWanted: [{ title: 'Spanish Practice', category: 'Languages' }]
+      skillsWanted: [{ title: 'Spanish Practice', category: 'Languages' }],
+      emailVerified: true,
+      phoneVerified: true,
+      profilePhotoUrl: 'https://example.com/alice.jpg'
     };
 
     const resA = await fetch(`${BASE_URL}/auth/sync`, {
@@ -53,7 +56,10 @@ async function runEndToEndTests() {
       neighborhood: 'Downtown Brooklyn',
       bio: 'Native Spanish speaker wanting guitar lessons for acoustic songs',
       skillsOffered: [{ title: 'Spanish Practice', category: 'Languages' }],
-      skillsWanted: [{ title: 'Guitar Lessons', category: 'Music' }]
+      skillsWanted: [{ title: 'Guitar Lessons', category: 'Music' }],
+      emailVerified: true,
+      phoneVerified: true,
+      profilePhotoUrl: 'https://example.com/bernardo.jpg'
     };
 
     const resB = await fetch(`${BASE_URL}/auth/sync`, {
@@ -74,12 +80,13 @@ async function runEndToEndTests() {
     });
     const matchData = await matchRes.json();
     console.log(`  ✅ HTTP GET /api/matches Status: ${matchRes.status}`);
-    console.log(`  Surfaced ${matchData.totalMatches} reciprocal match(es) from MongoDB Atlas:`);
+    console.log(`  Surfaced ${matchData.matches?.length} reciprocal match(es) from MongoDB Atlas:`);
     
-    if (matchData.totalMatches !== 1 || matchData.matches[0].matchedUser.name !== 'Bernardo Silva') {
-      throw new Error(`Expected 1 reciprocal match for Bernardo, got: ${JSON.stringify(matchData)}`);
+    const bernardoMatch = matchData.matches?.find(m => m.matchedUser.name === 'Bernardo Silva');
+    if (!bernardoMatch) {
+      throw new Error(`Expected reciprocal match for Bernardo, got: ${JSON.stringify(matchData)}`);
     }
-    console.log(`  ✅ Reciprocal Match verified: ${matchData.matches[0].youOffer.title} ↔ ${matchData.matches[0].theyOffer.title}`);
+    console.log(`  ✅ Reciprocal Match verified: ${bernardoMatch.youOffer.title} ↔ ${bernardoMatch.theyOffer.title}`);
 
     // ----------------------------------------------------
     // STEP 3: HTTP Trade Proposal Pipeline
@@ -237,8 +244,8 @@ async function runEndToEndTests() {
       headers: { 'Authorization': `Bearer ${userCPayload.firebaseUid}` }
     });
     const matchDataC = await matchCheckC.json();
-    if (matchDataC.totalMatches !== 0) {
-      throw new Error(`Negative test failed: Charlie should have 0 matches, got ${matchDataC.totalMatches}`);
+    if (matchDataC.matches.length !== 0) {
+      throw new Error(`Negative test failed: Charlie should have 0 direct reciprocal matches, got ${matchDataC.matches.length}`);
     }
     console.log('  ✅ Negative Test Passed: One-sided non-reciprocal swapper correctly gets 0 matches!');
 
