@@ -1,6 +1,6 @@
 # 🚀 Barterly v2.0.0 — Official Android Release
 
-[![Package](https://img.shields.io/badge/Android-com.barterly.app-emerald?style=flat-square&logo=android)](public/release_landing.html)
+[![Package](https://img.shields.io/badge/Android-com.barterly.app-emerald?style=flat-square&logo=android)](https://theoriongd.github.io/Barterly/public/release_landing.html)
 [![Release](https://img.shields.io/badge/Release-v2.0.0%20Stable-amber?style=flat-square)](android/app/release/app-release.apk)
 [![License](https://img.shields.io/badge/License-MIT-purple?style=flat-square)](PRIVACY_POLICY.md)
 [![Size](https://img.shields.io/badge/APK%20Size-11.5%20MB-blue?style=flat-square)](#-release-assets--checksums)
@@ -38,10 +38,10 @@ We are thrilled to announce the official release of **Barterly v2.0.0 for Androi
 
 ## 📦 Release Assets & Checksums
 
-| Asset Name | Target Platform | File Size | Description |
+| Asset Name | Target Platform | File Size | Cloud URL |
 | :--- | :--- | :--- | :--- |
-| [`app-release.apk`](android/app/release/app-release.apk) | Android 8.0+ | **11.5 MB** | Signed Production Release APK |
-| [`release_landing.html`](public/release_landing.html) | Web / Mobile | 23 KB | Official Release Landing Page |
+| [`app-release.apk`](android/app/release/app-release.apk) | Android 8.0+ | **11.5 MB** | [Direct APK Download](https://theoriongd.github.io/Barterly/public/app-release.apk) |
+| [`release_landing.html`](public/release_landing.html) | Web / Mobile | 23 KB | [Live GitHub Pages Landing Page](https://theoriongd.github.io/Barterly/public/release_landing.html) |
 
 ### 🔐 SHA256 Verification Checksum
 ```text

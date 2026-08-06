@@ -1,7 +1,7 @@
 # 🤝 Barterly — Direct Peer-to-Peer Skill Trading Platform
 
 [![Repository](https://img.shields.io/badge/GitHub-TheOrionGD%2FBarterly-blue?style=flat-square&logo=github)](https://github.com/TheOrionGD/Barterly)
-[![Package](https://img.shields.io/badge/Android-com.barterly.app-emerald?style=flat-square&logo=android)](public/release_landing.html)
+[![Package](https://img.shields.io/badge/Android-com.barterly.app-emerald?style=flat-square&logo=android)](https://theoriongd.github.io/Barterly/public/release_landing.html)
 [![Release](https://img.shields.io/badge/Release-v2.0.0%20Stable-amber?style=flat-square)](android/app/release/app-release.apk)
 [![License](https://img.shields.io/badge/License-MIT-purple?style=flat-square)](PRIVACY_POLICY.md)
 
