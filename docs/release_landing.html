@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Barterly for Android — Official APK Release (com.barterly.app)</title>
+  <meta name="description" content="Download Barterly Android APK (v2.0.0). Direct 1-on-1 skill trading platform for Android. Earn time credits, build public reputation, and exchange skills safely.">
+  <link rel="icon" type="image/png" href="barterly-icon.png">
+  
+  <!-- Google Fonts: Work Sans, Space Grotesk, Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Work Sans"', '"Plus Jakarta Sans"', 'sans-serif'],
+            heading: ['"Space Grotesk"', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#fff1f1',
+              100: '#ffdfdf',
+              500: '#b60100',
+              600: '#930100',
+              700: '#7a0000',
+              900: '#400000'
+            },
+            surface: {
+              bg: '#f9f9f9',
+              card: '#ffffff',
+              dark: '#1b1b1b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f9f9f9;
+      color: #1b1b1b;
+      font-family: 'Work Sans', sans-serif;
+    }
+    .card-brutal {
+      background-color: #ffffff;
+      border: 2px solid #1b1b1b;
+      box-shadow: 4px 4px 0px #1b1b1b;
+    }
+    .card-brutal-sm {
+      background-color: #ffffff;
+      border: 1.5px solid #1b1b1b;
+      box-shadow: 2px 2px 0px #1b1b1b;
+    }
+    .btn-brand {
+      background-color: #b60100;
+      color: #ffffff;
+      font-weight: 700;
+      border: 2px solid #1b1b1b;
+      box-shadow: 3px 3px 0px #1b1b1b;
+      transition: all 0.15s ease-in-out;
+    }
+    .btn-brand:hover {
+      background-color: #930100;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #1b1b1b;
+    }
+    .btn-brand:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px #1b1b1b;
+    }
+    .btn-emerald {
+      background-color: #059669;
+      color: #ffffff;
+      font-weight: 700;
+      border: 2px solid #1b1b1b;
+      box-shadow: 3px 3px 0px #1b1b1b;
+      transition: all 0.15s ease-in-out;
+    }
+    .btn-emerald:hover {
+      background-color: #047857;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #1b1b1b;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .pulse-cta { animation: pulseSoft 3s infinite ease-in-out; }
+  </style>
+</head>
+<body class="bg-[#f9f9f9] text-[#1b1b1b] antialiased selection:bg-[#b60100] selection:text-white">
+
+  <!-- MOBILE-FIRST NAVIGATION BAR -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b-2 border-[#1b1b1b] shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 h-16 sm:h-20 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <a href="#" class="flex items-center gap-2.5">
+        <img src="barterly-icon.png" alt="Barterly Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 border-[#1b1b1b] shadow-[2px_2px_0px_#1b1b1b]">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-heading font-extrabold text-lg sm:text-xl text-[#1b1b1b] tracking-tight leading-none">BARTER<span class="text-[#b60100]">LY</span></span>
+            <span class="bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono text-[9px] font-bold px-1.5 py-0.2 rounded">Android APK</span>
+          </div>
+          <span class="text-[10px] font-mono text-gray-500 block leading-tight">com.barterly.app</span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav & GitHub Links -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- GitHub Repo Link -->
+        <a href="https://github.com/TheOrionGD/Barterly" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-[#1b1b1b] font-label font-bold text-xs px-3 py-2 rounded-xl border border-gray-300 transition-all">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span class="hidden sm:inline">TheOrionGD/Barterly</span>
+        </a>
+
+        <!-- Direct APK Download CTA Header -->
+        <a href="app-release.apk" download="app-release.apk" class="btn-emerald text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span class="font-bold">APK (11.5 MB)</span>
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN HERO SECTION (LIGHT THEME & MOBILE-FIRST) -->
+  <section class="px-4 pt-8 pb-12 sm:pt-14 sm:pb-16 max-w-4xl mx-auto w-full text-center">
+    
+    <!-- Top Announcement Pill -->
+    <div class="inline-flex items-center gap-2 bg-red-50 text-[#b60100] border border-red-200 px-3 py-1.5 rounded-full text-xs font-label font-bold mb-5 shadow-xs">
+      <span class="text-amber-600">⚡</span> Official Android APK Release
+      <span class="text-gray-300">•</span>
+      <span class="font-mono text-gray-700">v2.0.0 Stable</span>
+    </div>
+
+    <!-- Main Headline -->
+    <h1 class="font-heading font-extrabold text-3xl sm:text-5xl text-[#1b1b1b] tracking-tight leading-[1.15] mb-4">
+      Exchange Skills Directly. <br>
+      <span class="text-[#b60100]">Build Reputation.</span> Zero Money.
+    </h1>
+
+    <p class="text-secondary text-sm sm:text-base font-body max-w-xl mx-auto leading-relaxed mb-6">
+      Barterly is the Android skill-trading app (<span class="font-mono text-emerald-800 font-semibold">com.barterly.app</span>) where talent is currency. Swap expertise 1-on-1, earn time credits, and build verified peer endorsements.
+    </p>
+
+    <!-- APK Primary Download Action Card -->
+    <div class="card-brutal p-5 sm:p-6 rounded-2xl max-w-md mx-auto space-y-4 text-left mb-8 pulse-cta">
+      <div class="flex items-center justify-between text-xs font-mono border-b pb-3 border-gray-200">
+        <div class="flex items-center gap-2">
+          <img src="barterly-icon.png" class="w-6 h-6 rounded border border-[#1b1b1b]">
+          <span class="font-bold text-[#1b1b1b]">app-release.apk</span>
+        </div>
+        <span class="bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-0.5 rounded font-bold">11.5 MB</span>
+      </div>
+
+      <a href="app-release.apk" download="app-release.apk" class="btn-emerald w-full py-3.5 rounded-xl font-label text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-md">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Download Android APK (v2.0.0)</span>
+      </a>
+
+      <div class="flex items-center justify-between text-[11px] text-gray-600 font-body">
+        <span>✔️ Android 8.0+ Ready</span>
+        <span>🛡️ 100% Free & Signed</span>
+        <span>⚡ Zero Ads</span>
+      </div>
+    </div>
+
+    <!-- Mobile Screen Graphic Mockup -->
+    <div class="relative max-w-xs mx-auto">
+      <div class="card-brutal p-4 rounded-[36px] bg-white text-left space-y-3">
+        <div class="flex items-center justify-between border-b pb-2">
+          <span class="font-heading font-bold text-xs text-[#1b1b1b] flex items-center gap-1.5">
+            <img src="barterly-icon.png" class="w-5 h-5 rounded">
+            Barterly Profile
+          </span>
+          <span class="bg-emerald-100 text-emerald-900 text-[10px] font-bold px-2 py-0.5 rounded border border-emerald-300">
+            Verified Member
+          </span>
+        </div>
+
+        <!-- Mini Reputation Card -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-gray-300 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#1b1b1b]">Alex Rivera (@alex_dev)</span>
+            <span class="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold px-2 py-0.5 rounded">4.9 ★ (18)</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+            <div class="bg-white p-1.5 rounded border border-gray-200">
+              <span class="text-gray-500 block">Completed Trades</span>
+              <strong class="text-[#1b1b1b]">24 Sessions</strong>
+            </div>
+            <div class="bg-white p-1.5 rounded border border-gray-200">
+              <span class="text-gray-500 block">Response Rate</span>
+              <strong class="text-emerald-700">98% (&lt;45m)</strong>
+            </div>
+          </div>
+
+          <div class="bg-white p-2 rounded border border-emerald-200 text-[10px] space-y-1">
+            <span class="text-emerald-800 font-bold block">🌐 Verified Public Endorsement</span>
+            <p class="text-gray-700 italic">"Alex explained React Hooks clearer than online tutorials!"</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- 3-STEP ANDROID INSTALLATION GUIDE -->
+  <section id="install-guide" class="px-4 py-12 bg-white border-y-2 border-[#1b1b1b]">
+    <div class="max-w-4xl mx-auto space-y-8">
+      <div class="text-center space-y-2">
+        <span class="text-xs font-heading uppercase font-bold tracking-widest text-[#b60100] bg-red-50 px-3 py-1 rounded-full border border-red-200">
+          Mobile Setup Guide
+        </span>
+        <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#1b1b1b]">
+          How to Install Barterly APK on Android
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card-brutal p-5 rounded-2xl space-y-2">
+          <span class="font-heading font-extrabold text-xl text-[#b60100] bg-red-100 w-8 h-8 rounded-lg flex items-center justify-center border border-red-300">
+            1
+          </span>
+          <h3 class="font-bold text-sm text-[#1b1b1b]">Download APK</h3>
+          <p class="text-xs text-secondary font-body leading-relaxed">
+            Click <a href="app-release.apk" download="app-release.apk" class="text-emerald-700 font-bold underline">Download APK</a> to save <span class="font-mono">app-release.apk</span> (11.5 MB) directly to your Android device.
+          </p>
+        </div>
+
+        <div class="card-brutal p-5 rounded-2xl space-y-2">
+          <span class="font-heading font-extrabold text-xl text-amber-800 bg-amber-100 w-8 h-8 rounded-lg flex items-center justify-center border border-amber-300">
+            2
+          </span>
+          <h3 class="font-bold text-sm text-[#1b1b1b]">Allow Unknown Sources</h3>
+          <p class="text-xs text-secondary font-body leading-relaxed">
+            When prompted by Android Settings, enable "Allow from this source" for your browser to permit local installation.
+          </p>
+        </div>
+
+        <div class="card-brutal p-5 rounded-2xl space-y-2">
+          <span class="font-heading font-extrabold text-xl text-emerald-800 bg-emerald-100 w-8 h-8 rounded-lg flex items-center justify-center border border-emerald-300">
+            3
+          </span>
+          <h3 class="font-bold text-sm text-[#1b1b1b]">Install & Swap Skills</h3>
+          <p class="text-xs text-secondary font-body leading-relaxed">
+            Tap Install to launch <span class="font-mono font-bold text-[#1b1b1b]">com.barterly.app</span>. Register your profile and start exchanging skills!
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CORE PLATFORM FEATURES (REAL DATA) -->
+  <section class="px-4 py-12 max-w-4xl mx-auto space-y-8">
+    <div class="text-center space-y-2">
+      <span class="text-xs font-heading uppercase font-bold tracking-widest text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300">
+        Platform Core Features
+      </span>
+      <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#1b1b1b]">
+        Why Use Barterly for Skill Swapping?
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="card-brutal p-5 rounded-2xl space-y-2">
+        <h4 class="font-bold text-sm text-[#1b1b1b] flex items-center gap-2">
+          <span>🔄 Reciprocal Skill Matching</span>
+        </h4>
+        <p class="text-xs text-secondary leading-relaxed">
+          Matches you with local peers based on the exact skills you offer and want to learn.
+        </p>
+      </div>
+
+      <div class="card-brutal p-5 rounded-2xl space-y-2">
+        <h4 class="font-bold text-sm text-[#1b1b1b] flex items-center gap-2">
+          <span>⏳ Time-Banking Ledger</span>
+        </h4>
+        <p class="text-xs text-secondary leading-relaxed">
+          Earn +1.0 Time Credit automatically every time you complete a trade session with a peer.
+        </p>
+      </div>
+
+      <div class="card-brutal p-5 rounded-2xl space-y-2">
+        <h4 class="font-bold text-sm text-[#1b1b1b] flex items-center gap-2">
+          <span>🔒 Dual Post-Trade Feedback</span>
+        </h4>
+        <p class="text-xs text-secondary leading-relaxed">
+          Combines Step 1 Private Platform Safety Audit with Step 2 Public Skill Endorsements on profile.
+        </p>
+      </div>
+
+      <div class="card-brutal p-5 rounded-2xl space-y-2">
+        <h4 class="font-bold text-sm text-[#1b1b1b] flex items-center gap-2">
+          <span>🛡️ Verified Member Badge</span>
+        </h4>
+        <p class="text-xs text-secondary leading-relaxed">
+          Unlocked automatically when achieving ≥5 completed trades, ≥4.5 endorsement score, and ≥90% response rate.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILL CATEGORIES CARDS (REAL STATIC CARDS) -->
+  <section id="categories" class="px-4 py-12 bg-white border-y-2 border-[#1b1b1b]">
+    <div class="max-w-4xl mx-auto space-y-6">
+      <div class="text-center space-y-2">
+        <span class="text-xs font-heading uppercase font-bold tracking-widest text-[#b60100] bg-red-50 px-3 py-1 rounded-full border border-red-200">
+          Supported Talent Categories
+        </span>
+        <h2 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#1b1b1b]">
+          What You Can Barter on Barterly
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">💻 Tech & Coding</h4>
+          <p class="text-[11px] text-secondary">React, Node.js, Python, Mobile Dev</p>
+        </div>
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">🎨 UI/UX & Design</h4>
+          <p class="text-[11px] text-secondary">Figma Audits, Logo & Graphic Design</p>
+        </div>
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">🗣️ Languages</h4>
+          <p class="text-[11px] text-secondary">Spanish, French, Mandarin Practice</p>
+        </div>
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">🎵 Music & Audio</h4>
+          <p class="text-[11px] text-secondary">Guitar, Piano, Vocal Coaching</p>
+        </div>
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">🍳 Culinary & Cooking</h4>
+          <p class="text-[11px] text-secondary">Sourdough, Meal Prep, Ethnic Dishes</p>
+        </div>
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">🧘 Fitness & Wellness</h4>
+          <p class="text-[11px] text-secondary">Personal Training, Yoga, Meditation</p>
+        </div>
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">🔨 Crafts & DIY</h4>
+          <p class="text-[11px] text-secondary">Woodworking, Sewing, Repairs</p>
+        </div>
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">🌱 Gardening & Plants</h4>
+          <p class="text-[11px] text-secondary">Urban Gardening, Soil Prep</p>
+        </div>
+        <div class="card-brutal-sm p-3.5 rounded-xl space-y-1">
+          <h4 class="font-bold text-xs text-[#1b1b1b]">📚 Academic Tutoring</h4>
+          <p class="text-[11px] text-secondary">Math, Science, Essay Review</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIVACY & DATA SAFETY HUB (REAL DATA FROM PRIVACY_POLICY.MD) -->
+  <section id="privacy-trust" class="px-4 py-12 max-w-4xl mx-auto space-y-6">
+    <div class="card-brutal p-6 sm:p-8 rounded-2xl bg-white space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b pb-4 border-gray-200">
+        <div>
+          <span class="text-xs font-heading uppercase font-bold tracking-widest text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full border border-emerald-300">
+            Privacy Policy Transparency
+          </span>
+          <h2 class="font-heading font-extrabold text-2xl text-[#1b1b1b] mt-2">Your Privacy is Fully Protected</h2>
+          <p class="text-xs text-secondary mt-1">Official Data Governance for Barterly Android (<span class="font-mono font-bold text-[#1b1b1b]">com.barterly.app</span>)</p>
+        </div>
+
+        <a href="privacy.html" target="_blank" class="btn-secondary text-xs px-4 py-2.5 rounded-xl border border-[#1b1b1b] font-bold">
+          Read Full Privacy Policy HTML
+        </a>
+      </div>
+
+      <!-- Privacy Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-gray-300 space-y-1">
+          <strong class="text-[#1b1b1b] block">🔒 TLS Encryption</strong>
+          <p class="text-secondary text-[11px]">All profile updates & messages are encrypted using HTTPS/TLS protocol.</p>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-gray-300 space-y-1">
+          <strong class="text-[#1b1b1b] block">🛡️ Zero Data Selling</strong>
+          <p class="text-secondary text-[11px]">We never sell, rent, or trade your personal data to third parties or advertisers.</p>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-gray-300 space-y-1">
+          <strong class="text-[#1b1b1b] block">📱 FCM Push Security</strong>
+          <p class="text-secondary text-[11px]">Push tokens strictly used for session start reminders and trade notifications.</p>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-gray-300 space-y-1">
+          <strong class="text-[#1b1b1b] block">🗑️ Full Deletion Rights</strong>
+          <p class="text-secondary text-[11px]">Request complete removal of your profile and data anytime by contacting us.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-100 p-3.5 rounded-xl border border-gray-300 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono">
+        <span>Contact Email: <strong class="text-[#1b1b1b]">hello.theoriongd@gmail.com</strong></span>
+        <span>Package Name: <strong class="text-[#1b1b1b]">com.barterly.app</strong></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t-2 border-[#1b1b1b] py-8 text-xs text-secondary">
+    <div class="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <img src="barterly-icon.png" class="w-8 h-8 rounded border border-[#1b1b1b]">
+        <div>
+          <span class="font-heading font-bold text-sm text-[#1b1b1b] block">Barterly for Android</span>
+          <span class="text-[10px] font-mono text-gray-500">© 2026 Barterly • com.barterly.app</span>
+        </div>
+      </div>
+
+      <div class="flex items-center flex-wrap gap-4 text-xs font-bold text-[#1b1b1b]">
+        <a href="app-release.apk" download="app-release.apk" class="text-emerald-700 hover:underline">Download APK</a>
+        <a href="https://github.com/TheOrionGD/Barterly" target="_blank" rel="noopener noreferrer" class="hover:underline flex items-center gap-1">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <a href="privacy.html" target="_blank" class="hover:underline">Privacy Policy</a>
+        <a href="mailto:hello.theoriongd@gmail.com" class="hover:underline">Support</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
