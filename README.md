@@ -53,7 +53,7 @@
 ```
 barterly/
 ├── android/                        # Android Studio Project & Gradle configuration
-│   └── app/release/app-release.apk  # Compiled Release APK (5.6 MB)
+│   └── app/release/app-release.apk  # Compiled Release APK (11.5 MB)
 ├── backend/                        # Fastify API Server & Database Schemas
 │   ├── server.js                   # API Endpoints & Fastify Server
 │   ├── db.js                       # MongoDB Driver & Reputation Recalculator
@@ -121,7 +121,7 @@ npx cap open android
 The compiled production Android package is available directly in the repository:
 * **File Location:** [android/app/release/app-release.apk](android/app/release/app-release.apk)
 * **Public Web Link:** [public/release_landing.html](public/release_landing.html)
-* **Application Package:** `com.barterly.app` (5.6 MB)
+* **Application Package:** `com.barterly.app` (11.5 MB)
 
 ---
 
