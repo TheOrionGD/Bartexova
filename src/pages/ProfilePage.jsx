@@ -299,22 +299,24 @@ export default function ProfilePage() {
           </div>
 
           {/* Top Skill Endorsement Badges */}
-          <div className="bg-emerald-50 p-4 rounded-card border border-emerald-300 space-y-2">
-            <span className="font-label text-xs uppercase font-bold text-emerald-900 block">
+          <div className="card-level-2 p-4 rounded-card border border-on-surface space-y-2">
+            <span className="font-label text-xs uppercase font-bold text-on-surface block">
               Top Endorsed Skills & Attributes
             </span>
             {userProfile?.topEndorsementTags && userProfile.topEndorsementTags.length > 0 ? (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {userProfile.topEndorsementTags.map((item, idx) => (
-                  <span key={idx} className="bg-emerald-200 text-emerald-950 font-bold text-[11px] px-2.5 py-1 rounded-full border border-emerald-300 flex items-center gap-1">
+                  <span key={idx} className="bg-primary text-white font-bold text-[11px] px-2.5 py-1 rounded-full border border-on-surface flex items-center gap-1">
                     <span>🏆</span> {item.count}x {item.tag}
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-emerald-800 font-body pt-1 italic">
-                No skill endorsements received yet. Complete trades to earn badges!
-              </p>
+              <div className="card-level-1 p-3 rounded border border-on-surface mt-2">
+                <p className="text-xs text-secondary font-body italic">
+                  No skill endorsements received yet. Complete trades to earn badges!
+                </p>
+              </div>
             )}
           </div>
         </div>
@@ -328,16 +330,16 @@ export default function ProfilePage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-body">
           {/* Email OTP Verification card */}
-          <div className="bg-surface-container-low p-4 rounded-card border border-gray-300 space-y-3">
-            <span className="block font-label text-[10px] uppercase font-bold text-secondary">
+          <div className="card-level-2 p-4 rounded-card border border-on-surface space-y-3">
+            <span className="block font-label text-[10px] uppercase font-bold text-on-surface">
               Email OTP Validation Gate
             </span>
             
             <div className="flex items-center gap-2 flex-wrap">
               <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
                 userProfile?.emailVerified
-                  ? 'bg-green-100 text-green-800 border-green-300'
-                  : 'bg-amber-100 text-amber-800 border-amber-300'
+                  ? 'bg-green-900 text-green-100 border-green-500'
+                  : 'bg-amber-900 text-amber-100 border-amber-500'
               }`}>
                 {userProfile?.emailVerified ? '✓ Account Email Verified' : 'Unverified Email'}
               </span>
@@ -346,12 +348,14 @@ export default function ProfilePage() {
               )}
             </div>
 
-            <p className="text-[11px] text-secondary font-body">
-              {userProfile?.emailVerified
-                ? 'Your account email address is validated and verified.'
-                : 'Validate your registered email address by requesting a 7-digit OTP security code below.'
-              }
-            </p>
+            <div className="card-level-1 p-3 rounded border border-on-surface">
+              <p className="text-[11px] text-on-surface font-body">
+                {userProfile?.emailVerified
+                  ? 'Your account email address is validated and verified.'
+                  : 'Validate your registered email address by requesting a 7-digit OTP security code below.'
+                }
+              </p>
+            </div>
 
             {!userProfile?.emailVerified && (
               <div className="space-y-2 pt-1">
@@ -390,16 +394,18 @@ export default function ProfilePage() {
           </div>
 
           {/* LinkedIn Profile Card */}
-          <div className="bg-blue-50/50 p-4 rounded-card border border-blue-200 space-y-3">
-            <span className="block font-label text-[10px] uppercase font-bold text-blue-900 flex items-center gap-1">
+          <div className="card-level-2 p-4 rounded-card border border-on-surface space-y-3">
+            <span className="block font-label text-[10px] uppercase font-bold text-on-surface flex items-center gap-1">
               <Linkedin className="w-3.5 h-3.5 text-[#0a66c2]" /> LinkedIn Public Profile
             </span>
-            <p className="text-[11px] text-blue-800 font-body">
-              {userProfile?.linkedInId
-                ? 'Your LinkedIn profile is linked and visible to trading partners across Barterly.'
-                : 'Add your LinkedIn username/URL in your profile settings below to build trust with trade partners.'
-              }
-            </p>
+            <div className="card-level-1 p-3 rounded border border-on-surface">
+              <p className="text-[11px] text-on-surface font-body">
+                {userProfile?.linkedInId
+                  ? 'Your LinkedIn profile is linked and visible to trading partners across Barterly.'
+                  : 'Add your LinkedIn username/URL in your profile settings below to build trust with trade partners.'
+                }
+              </p>
+            </div>
             {userProfile?.linkedInId ? (
               <a
                 href={userProfile.linkedInId.startsWith('http') ? userProfile.linkedInId : `https://www.linkedin.com/in/${userProfile.linkedInId}`}
@@ -417,22 +423,24 @@ export default function ProfilePage() {
         </div>
 
         {/* Profile Completeness Checklist Warning */}
-        <div className="bg-amber-50 p-3.5 rounded border border-amber-200 text-xs">
-          <p className="font-semibold text-amber-900">Trade Gating Requirements Checklist</p>
-          <ul className="list-disc pl-4 mt-1 space-y-1 font-body text-[11px] text-amber-900">
-            <li className={userProfile?.emailVerified ? 'text-green-800 line-through' : ''}>
-              Email Address Verified via OTP
-            </li>
-            <li className={userProfile?.profilePhotoUrl ? 'text-green-800 line-through' : ''}>
-              Profile photo URL uploaded
-            </li>
-            <li className={userProfile?.bio ? 'text-green-800 line-through' : ''}>
-              Biography text completed
-            </li>
-            <li className={(userProfile?.skillsOffered && userProfile.skillsOffered.length > 0) ? 'text-green-800 line-through' : ''}>
-              At least one skill listed under "Skills You Offer"
-            </li>
-          </ul>
+        <div className="card-level-2 p-4 rounded-card border border-on-surface text-xs space-y-2">
+          <p className="font-semibold text-on-surface font-label uppercase text-[10px]">Trade Gating Requirements Checklist</p>
+          <div className="card-level-1 p-3 rounded border border-on-surface">
+            <ul className="list-disc pl-4 space-y-1 font-body text-[11px] text-secondary">
+              <li className={userProfile?.emailVerified ? 'text-green-400 line-through' : ''}>
+                Email Address Verified via OTP
+              </li>
+              <li className={userProfile?.profilePhotoUrl ? 'text-green-400 line-through' : ''}>
+                Profile photo URL uploaded
+              </li>
+              <li className={userProfile?.bio ? 'text-green-400 line-through' : ''}>
+                Biography text completed
+              </li>
+              <li className={(userProfile?.skillsOffered && userProfile.skillsOffered.length > 0) ? 'text-green-400 line-through' : ''}>
+                At least one skill listed under "Skills You Offer"
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
 

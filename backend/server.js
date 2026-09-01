@@ -15,8 +15,12 @@ import { connectDb, getDb, ObjectId, recalculateUserReputation } from './db.js';
 import { verifyAuthToken } from './authMiddleware.js';
 import { findTwoSidedMatches, findMultiPartyCycles } from './matchingEngine.js';
 import { setupSocketIO } from './socketHandler.js';
-import { resetDatabaseAndSeedMocks, MOCK_PROFILES } from './resetDataAndSeedMocks.js';
-import { getSafeZonesForNeighborhood } from './safeZones.js';
+
+import { getSafeZonesForNeighborhood, getDynamicNearbySafeZones, calculateDistanceKm } from './safeZones.js';
+import { evaluateSkillValuation, calculateFairExchangeRatio } from './skillValuationEngine.js';
+import { findOptimalEntangledBundles } from './skillEntanglementEngine.js';
+import { findGlobalOptimalTrades, evaluateTradeParetoScore } from './masterTradeOptimizer.js';
+import { MOCK_ONLINE_COURSES } from './coursesData.js';
 import {
   userProfileSchema,
   userUpdateSchema,
@@ -314,7 +318,7 @@ function generateOtpHtmlTemplate(recipientName, otp) {
                   </div>
 
                   <!-- SECURITY NOTICE -->
-                  <div style="background:#f0fdfa;border-left:5px solid #009688;padding:16px 18px;border-radius:14px;margin-bottom:28px;backdrop-filter:blur(2px);" class="dark-warning">
+                  <div style="background:#f0fdfa;border-left:5px solid #009688;padding:16px 18px;border-radius:14px;margin-bottom:28px;backdrop-filter:blur(8px);" class="dark-warning">
                     <p style="margin:0;font-size:13px;line-height:1.5;color:#115e59;display:flex;align-items:flex-start;gap:8px;">
                       <span style="font-size:18px;line-height:1.2;">🔒</span>
                       <span><strong>Security Warning:</strong> Never share this OTP with anyone. Barterly support will never ask for your verification code or password over email, phone, or chat.</span>
@@ -1089,12 +1093,51 @@ fastify.post('/api/admin/reset-data', async (_req, reply) => {
   }
 });
 
-// Verified Safe Public Meetup Zones Endpoint
+// AI-Powered Dynamic Safe Public Meetup Zones Endpoint
 fastify.get('/api/safe-zones/:neighborhood', async (req, _reply) => {
   const { neighborhood } = req.params;
-  const zones = getSafeZonesForNeighborhood(neighborhood);
-  return { neighborhood, zones };
+  const { lat, lng, partnerLat, partnerLng } = req.query || {};
+
+  const zones = await getDynamicNearbySafeZones({
+    neighborhood,
+    lat: lat ? parseFloat(lat) : null,
+    lng: lng ? parseFloat(lng) : null,
+    partnerLat: partnerLat ? parseFloat(partnerLat) : null,
+    partnerLng: partnerLng ? parseFloat(partnerLng) : null
+  });
+
+  return {
+    neighborhood,
+    evaluationType: 'AI_DYNAMIC_LOCATION_SAFETY',
+    totalSpotsFound: zones.length,
+    zones
+  };
 });
+
+// AI Safety Analysis for Custom User-Proposed Meetup Location
+fastify.post('/api/safe-zones/analyze-custom-spot', async (req, reply) => {
+  const { name, type, address, latitude, longitude } = req.body || {};
+
+  if (!name && !type) {
+    return reply.status(400).send({ error: 'Location name or venue type required for AI safety evaluation' });
+  }
+
+  const { evaluateLocationSafetyWithAI } = await import('./safeZones.js');
+  const aiSafetyAudit = evaluateLocationSafetyWithAI({
+    name,
+    type: type || 'Public Place',
+    address,
+    latitude: latitude ? parseFloat(latitude) : null,
+    longitude: longitude ? parseFloat(longitude) : null
+  });
+
+  return {
+    success: true,
+    proposedLocation: { name, type, address, latitude, longitude },
+    aiSafetyAudit
+  };
+});
+
 
 // AI Skill Trade Agenda Assistant Endpoint
 fastify.post('/api/ai/suggest-agenda', async (req, _reply) => {
@@ -1758,7 +1801,844 @@ fastify.get('/api/messages/:tradeId', { preHandler: verifyAuthToken }, async (re
   return { messages };
 });
 
+// ==========================================
+// 3 PATHWAYS: ONLINE PLATFORMS & AI STORYTELLING LEARN ENDPOINTS
+// ==========================================
+
+
+
+
+
+const PRESET_STORY_MODULES = [
+  {
+    id: 'story-python-quest',
+    title: 'The Code Investigator: Python Automation',
+    skillTopic: 'Python Programming',
+    category: 'Tech & Coding',
+    difficulty: 'Beginner',
+    estimatedTime: '15 mins',
+    xpReward: 250,
+    badgeAward: 'Python Story Master 🐍',
+    synopsis: 'Step into the shoes of Alex, a tech consultant tackling a chaotic city logistics grid. Learn variables, loops, data structures, and bug fixing through interactive choices.',
+    chapters: [
+      {
+        chapterNumber: 1,
+        title: 'The Glitched Sorting Grid',
+        narrative: 'Rain pours outside the central dispatch terminal. The alarm blares: thousands of packages are routing to the wrong neighborhoods because of a syntax error in the automated parser script! Senior Engineer Maya hands you the terminal tablet: "Alex, we need a clean Python list filter immediately to isolate critical medicine shipments marked priority > 8."',
+        conceptCard: {
+          headline: 'Python List Comprehension & Conditional Filtering',
+          explanation: 'List comprehension provides a concise way to create lists based on existing lists. Syntax: `[item for item in list if item.condition]`.'
+        },
+        choiceOptions: [
+          {
+            id: 'c1_a',
+            text: 'Run: priority_items = [pkg for pkg in warehouse if pkg["priority"] > 8]',
+            isCorrect: true,
+            feedback: 'Spot on! The list comprehension instantly isolates all critical medicine shipments. The terminal screens turn green!'
+          },
+          {
+            id: 'c1_b',
+            text: 'Run: priority_items = warehouse.filter(priority > 8)',
+            isCorrect: false,
+            feedback: 'Syntax Error! Python lists do not have a JS-style .filter() method directly on list instances without using the built-in filter() function or list comprehensions.'
+          }
+        ],
+        quiz: {
+          question: 'What is the index of the first element in a Python list `data = ["medical", "tech", "food"]`?',
+          options: ['1', '0', '-1', 'None'],
+          correctIndex: 1,
+          explanation: 'Python uses 0-based indexing, so data[0] accesses "medical".'
+        }
+      },
+      {
+        chapterNumber: 2,
+        title: 'The Rogue API Gateway',
+        narrative: 'With package sorting restored, the dispatch drone fleet refuses to launch. The drone API returns JSON payloads with missing keys, causing null pointer exceptions! You need to safely extract the delivery_lat coordinate without crashing the loop.',
+        conceptCard: {
+          headline: 'Safe Dictionary Lookup with .get()',
+          explanation: 'Instead of dict[key] which throws a KeyError if key is missing, dict.get(key, default) returns None or a custom fallback safely.'
+        },
+        choiceOptions: [
+          {
+            id: 'c2_a',
+            text: 'Use: lat = drone_data.get("delivery_lat", 0.0)',
+            isCorrect: true,
+            feedback: 'Perfect execution! Missing keys gracefully fallback to 0.0 without throwing KeyErrors. The drone fleet initiates hover engines!'
+          },
+          {
+            id: 'c2_b',
+            text: 'Use: lat = drone_data["delivery_lat"] directly',
+            isCorrect: false,
+            feedback: 'KeyError Exception! When a drone payload omits "delivery_lat", the script crashes instantly.'
+          }
+        ],
+        quiz: {
+          question: 'What does `{"a": 1}.get("b", 42)` return in Python?',
+          options: ['None', 'KeyError', '42', '1'],
+          correctIndex: 2,
+          explanation: 'Since key "b" is not present, .get() returns the specified default value 42.'
+        }
+      },
+      {
+        chapterNumber: 3,
+        title: 'The Infinite Loop of Doom',
+        narrative: 'The drone engines whine, but they refuse to leave the charging pad. You check the telemetry logs and see a `while True:` loop checking the battery without ever yielding! The CPU usage is spiking to 100%. You need to add a conditional break statement to free the main thread when battery > 90%.',
+        conceptCard: {
+          headline: 'Breaking out of Loops',
+          explanation: 'Use the `break` keyword to exit a loop prematurely when a specific condition is met, preventing infinite execution.'
+        },
+        choiceOptions: [
+          {
+            id: 'c3_a',
+            text: 'Add: `if battery > 90: break` inside the loop',
+            isCorrect: true,
+            feedback: 'Success! The loop exits gracefully when the drones are fully charged, and CPU usage drops to normal.'
+          },
+          {
+            id: 'c3_b',
+            text: 'Add: `while battery > 90: exit()`',
+            isCorrect: false,
+            feedback: 'System Crash! Calling `exit()` terminates the entire Python script, killing the drone control process.'
+          }
+        ],
+        quiz: {
+          question: 'Which keyword is used to skip the rest of the current loop iteration and move to the next one?',
+          options: ['break', 'continue', 'pass', 'return'],
+          correctIndex: 1,
+          explanation: 'The `continue` keyword skips the current iteration and proceeds to the next iteration of the loop.'
+        }
+      },
+      {
+        chapterNumber: 4,
+        title: 'The Corrupted Database',
+        narrative: 'The drones are flying, but they don\'t know where to go. The SQLite database containing customer addresses is throwing a `TypeError: string indices must be integers`. It turns out the address field is stored as a stringified JSON instead of a dictionary. You need to parse it back into a Python object.',
+        conceptCard: {
+          headline: 'Parsing JSON in Python',
+          explanation: 'Use `json.loads(string_data)` from the `json` module to convert a JSON-formatted string into a Python dictionary.'
+        },
+        choiceOptions: [
+          {
+            id: 'c4_a',
+            text: 'Use: `address_dict = json.loads(customer["address"])`',
+            isCorrect: true,
+            feedback: 'Perfect! The JSON string is parsed into a usable dictionary, and the drones receive their coordinates.'
+          },
+          {
+            id: 'c4_b',
+            text: 'Use: `address_dict = dict(customer["address"])`',
+            isCorrect: false,
+            feedback: 'TypeError! You cannot cast a raw string directly to a dictionary using `dict()`. It must be parsed.'
+          }
+        ],
+        quiz: {
+          question: 'Which module must you import to use `json.loads()`?',
+          options: ['import dict', 'import json', 'import parse', 'import string'],
+          correctIndex: 1,
+          explanation: 'The built-in `json` module handles parsing and serializing JSON data.'
+        }
+      },
+      {
+        chapterNumber: 5,
+        title: 'The Drone Swarm Finale',
+        narrative: 'With coordinates loaded, the drones take off! But wait... they are all trying to deliver to the exact same house because they are reading from a global variable that gets overwritten by the last customer. You need to refactor the dispatch function to use local variables and accept the customer as an argument.',
+        conceptCard: {
+          headline: 'Variable Scope and Functions',
+          explanation: 'Global variables can be modified by multiple parts of a program, leading to unexpected behavior. Pass data explicitly as arguments to functions to use local scope.'
+        },
+        choiceOptions: [
+          {
+            id: 'c5_a',
+            text: 'Define: `def dispatch(customer): local_target = customer["loc"]; launch(local_target)`',
+            isCorrect: true,
+            feedback: 'Mission accomplished! Each drone receives its specific local target. The swarm disperses beautifully across the city.'
+          },
+          {
+            id: 'c5_b',
+            text: 'Add `global customer_loc` inside the loop to ensure they all share it.',
+            isCorrect: false,
+            feedback: 'Collision Alert! Forcing global scope means every drone reads the same location. They all crash into the same house!'
+          }
+        ],
+        quiz: {
+          question: 'Variables created inside a function are part of which scope?',
+          options: ['Global scope', 'Universal scope', 'Local scope', 'Module scope'],
+          correctIndex: 2,
+          explanation: 'Variables defined inside a function exist in the local scope and are only accessible within that function.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'story-negotiation-quest',
+    title: 'The Startup Pitch: Master Negotiator',
+    skillTopic: 'Negotiation & Business Pitching',
+    category: 'Business & Entrepreneurship',
+    difficulty: 'Intermediate',
+    estimatedTime: '12 mins',
+    xpReward: 200,
+    badgeAward: 'Negotiation Titan 💼',
+    synopsis: 'Navigate high-stakes venture capital meetings for your green-tech startup. Master BATNA, framing, anchoring, and win-win deal structuring.',
+    chapters: [
+      {
+        chapterNumber: 1,
+        title: 'The Valuation Anchor',
+        narrative: 'You stand in the glass boardroom of Horizon Ventures. Lead Partner Victoria leans back: "We like your renewable energy barter tech, but we want 40% equity for a $500,000 seed investment." Your target dilution is no more than 20% for that valuation.',
+        conceptCard: {
+          headline: 'Anchoring & Counter-Framing',
+          explanation: 'The initial offer sets an anchor. Instead of reacting emotionally, re-anchor with market data and frame value around mutual long-term upside.'
+        },
+        choiceOptions: [
+          {
+            id: 'c1_a',
+            text: 'Acknowledge their valuation, present market comps, and counter with $500,000 for 18% equity plus milestone warrants.',
+            isCorrect: true,
+            feedback: 'Brilliant response! Victoria nods in respect. You reset the anchor firmly around fair market valuation while demonstrating strategic maturity.'
+          },
+          {
+            id: 'c1_b',
+            text: 'Immediately accept the 40% offer to lock in the cash before they change their minds.',
+            isCorrect: false,
+            feedback: 'Excessive dilution! Giving up 40% in seed stage severely jeopardizes future funding rounds and founder control.'
+          }
+        ],
+        quiz: {
+          question: 'What does BATNA stand for in negotiation strategy?',
+          options: [
+            'Best Alternative To a Negotiated Agreement',
+            'Business Analysis and Trading Network Association',
+            'Basic Agreement Terms and Negotiation Assets',
+            'Bounded Authority Target Negotiation Allocation'
+          ],
+          correctIndex: 0,
+          explanation: 'BATNA (Best Alternative To a Negotiated Agreement) represents your strongest backup option if current negotiations fall through.'
+        }
+      }
+    ]
+  }
+];
+
+// 1. GET /api/learn/platforms — List online courses with filters
+fastify.get('/api/learn/platforms', async (req, reply) => {
+  const { search, category, platform, level, isFree } = req.query || {};
+
+  let filtered = [...MOCK_ONLINE_COURSES];
+
+  if (search) {
+    const q = search.toLowerCase();
+    filtered = filtered.filter(c =>
+      c.title.toLowerCase().includes(q) ||
+      c.provider.toLowerCase().includes(q) ||
+      c.description.toLowerCase().includes(q) ||
+      c.skillsLearned.some(s => s.toLowerCase().includes(q))
+    );
+  }
+
+  if (category && category !== 'All') {
+    filtered = filtered.filter(c => c.category.toLowerCase() === category.toLowerCase());
+  }
+
+  if (platform && platform !== 'All') {
+    filtered = filtered.filter(c => c.provider.toLowerCase() === platform.toLowerCase());
+  }
+
+  if (level && level !== 'All') {
+    filtered = filtered.filter(c => c.level.toLowerCase().includes(level.toLowerCase()));
+  }
+
+  if (isFree === 'true') {
+    filtered = filtered.filter(c => c.isFree);
+  }
+
+  return {
+    courses: filtered,
+    total: filtered.length,
+    platforms: ['All', 'Coursera', 'Great Learning', 'HP LIFE', 'Udemy', 'edX', 'freeCodeCamp'],
+    categories: ['All', 'Tech & Coding', 'Business & Entrepreneurship', 'Soft Skills & Leadership', 'Design & UX']
+  };
+});
+
+// 2. POST /api/learn/platforms/bookmark — Toggle saved course
+fastify.post('/api/learn/platforms/bookmark', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const db = getDb();
+  const { courseId } = req.body || {};
+
+  if (!courseId) {
+    return reply.status(400).send({ error: 'courseId is required' });
+  }
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) {
+    return reply.status(404).send({ error: 'User profile not found' });
+  }
+
+  const currentSaved = currentUser.savedCourses || [];
+  const exists = currentSaved.includes(courseId);
+  const updatedSaved = exists ? currentSaved.filter(id => id !== courseId) : [...currentSaved, courseId];
+
+  await db.collection('users').updateOne(
+    { _id: currentUser._id },
+    { $set: { savedCourses: updatedSaved } }
+  );
+
+  return {
+    success: true,
+    savedCourses: updatedSaved,
+    isBookmarked: !exists
+  };
+});
+
+// 3. GET /api/learn/stories — List AI story modules & user progress
+fastify.get('/api/learn/stories', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const db = getDb();
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+
+  const storyProgress = currentUser?.storyProgress || {
+    xp: 0,
+    completedModuleIds: [],
+    badgesEarned: [],
+    currentChapterState: {}
+  };
+
+  return {
+    modules: PRESET_STORY_MODULES,
+    userProgress: storyProgress
+  };
+});
+
+// 4. POST /api/learn/stories/generate — AI Storyteller Chapter Generator / Decision Evaluator
+fastify.post('/api/learn/stories/generate', { preHandler: verifyAuthToken }, async (req, reply) => {
+  const db = getDb();
+  const { moduleId, customTopic, chapterNumber = 1, choiceId, quizAnswerIndex } = req.body || {};
+
+  const currentUser = await db.collection('users').findOne({ firebaseUid: req.user.firebaseUid });
+  if (!currentUser) {
+    return reply.status(404).send({ error: 'User profile not found' });
+  }
+
+  let storyProgress = currentUser.storyProgress || {
+    xp: 0,
+    completedModuleIds: [],
+    badgesEarned: [],
+    currentChapterState: {}
+  };
+
+  // If selecting or generating custom topic story
+  let selectedModule = PRESET_STORY_MODULES.find(m => m.id === moduleId);
+
+  if (!selectedModule && customTopic) {
+    // Dynamically build a custom story adventure for the user's custom topic!
+    selectedModule = {
+      id: `custom-story-${Date.now()}`,
+      title: `The ${customTopic} Pioneer`,
+      skillTopic: customTopic,
+      category: 'Custom AI Story',
+      difficulty: 'Adaptive',
+      estimatedTime: '10 mins',
+      xpReward: 300,
+      badgeAward: `${customTopic} Story Specialist 🌟`,
+      synopsis: `An interactive AI-guided learning narrative exploring core principles of ${customTopic} through immersive scenarios and practical decision challenges.`,
+      chapters: [
+        {
+          chapterNumber: 1,
+          title: `First Steps in ${customTopic}`,
+          narrative: `You are appointed as the lead specialist for a major international initiative requiring mastery of ${customTopic}. Your team faces an urgent obstacle that requires applying foundational concepts correctly right away.`,
+          conceptCard: {
+            headline: `Core Principle of ${customTopic}`,
+            explanation: `Effective execution of ${customTopic} relies on breaking down complex requirements into clear, systematic stages, measuring feedback, and maintaining clear communication.`
+          },
+          choiceOptions: [
+            {
+              id: 'c1_a',
+              text: `Apply systematic decomposition and structured problem solving to resolve the ${customTopic} challenge.`,
+              isCorrect: true,
+              feedback: `Excellent choice! Systematic problem solving isolates key bottlenecks immediately.`
+            },
+            {
+              id: 'c1_b',
+              text: `Attempt an unverified shortcut without validating core requirements.`,
+              isCorrect: false,
+              feedback: `Unverified shortcuts introduce unexpected edge-case errors. Always validate assumptions first.`
+            }
+          ],
+          quiz: {
+            question: `What is the most effective initial approach when solving a complex problem in ${customTopic}?`,
+            options: [
+              'Guessing without data',
+              'Decomposing the problem into structured components',
+              'Ignoring documentation',
+              'Delaying action indefinitely'
+            ],
+            correctIndex: 1,
+            explanation: `Decomposing problems into manageable components is the foundational strategy across technical and professional disciplines.`
+          }
+        }
+      ]
+    };
+  }
+
+  if (!selectedModule) {
+    return reply.status(404).send({ error: 'Story module not found' });
+  }
+
+  const chapterIndex = (parseInt(chapterNumber) || 1) - 1;
+  const currentChapter = selectedModule.chapters[chapterIndex] || selectedModule.chapters[0];
+
+  // Process choice / quiz feedback if provided
+  let choiceFeedback = null;
+  let quizFeedback = null;
+  let earnedXp = 0;
+  let newBadge = null;
+
+  if (choiceId) {
+    const selectedChoice = currentChapter.choiceOptions.find(c => c.id === choiceId);
+    if (selectedChoice) {
+      choiceFeedback = {
+        isCorrect: selectedChoice.isCorrect,
+        feedback: selectedChoice.feedback
+      };
+      if (selectedChoice.isCorrect) earnedXp += 50;
+    }
+  }
+
+  if (typeof quizAnswerIndex === 'number') {
+    const isQuizCorrect = quizAnswerIndex === currentChapter.quiz.correctIndex;
+    quizFeedback = {
+      isCorrect: isQuizCorrect,
+      explanation: currentChapter.quiz.explanation
+    };
+    if (isQuizCorrect) earnedXp += 100;
+  }
+
+  // Check if module completed
+  const isFinalChapter = chapterIndex >= selectedModule.chapters.length - 1;
+  if (isFinalChapter && (choiceFeedback?.isCorrect || quizFeedback?.isCorrect)) {
+    if (!storyProgress.completedModuleIds.includes(selectedModule.id)) {
+      storyProgress.completedModuleIds.push(selectedModule.id);
+      earnedXp += selectedModule.xpReward;
+      if (selectedModule.badgeAward && !storyProgress.badgesEarned.includes(selectedModule.badgeAward)) {
+        storyProgress.badgesEarned.push(selectedModule.badgeAward);
+        newBadge = selectedModule.badgeAward;
+      }
+    }
+  }
+
+  storyProgress.xp = (storyProgress.xp || 0) + earnedXp;
+
+  // Persist updated progress in MongoDB
+  await db.collection('users').updateOne(
+    { _id: currentUser._id },
+    { $set: { storyProgress } }
+  );
+
+  return {
+    module: selectedModule,
+    chapter: currentChapter,
+    totalChapters: selectedModule.chapters.length,
+    choiceFeedback,
+    quizFeedback,
+    earnedXp,
+    newBadge,
+    userProgress: storyProgress
+  };
+});
+
+/**
+ * Dynamic AI Skill Valuation API Endpoints
+ */
+fastify.get('/api/valuation/evaluate', async (request, reply) => {
+  const { title, category, rating, trades, badge, emailVerified } = request.query || {};
+
+  if (!title) {
+    return reply.status(400).send({ error: 'title parameter is required' });
+  }
+
+  const db = getDb();
+  const evaluation = await evaluateSkillValuation({
+    title,
+    category: category || 'general',
+    providerStats: {
+      publicAvgRating: parseFloat(rating) || 4.5,
+      totalCompletedTrades: parseInt(trades) || 0,
+      badge: badge || null,
+      emailVerified: emailVerified === 'true'
+    },
+    db
+  });
+
+  return evaluation;
+});
+
+fastify.post('/api/valuation/compare', async (request, reply) => {
+  const { skillA, providerA, skillB, providerB } = request.body || {};
+
+  if (!skillA || !skillA.title || !skillB || !skillB.title) {
+    return reply.status(400).send({ error: 'Both skillA.title and skillB.title are required' });
+  }
+
+  const db = getDb();
+  const comparison = await calculateFairExchangeRatio({
+    skillA,
+    providerA: providerA || {},
+    skillB,
+    providerB: providerB || {},
+    db
+  });
+
+  return comparison;
+});
+
+/**
+ * Quantum-Inspired Skill Entanglement & Trade Bundle Recommendation API
+ */
+fastify.post('/api/entanglement/recommend', async (request, reply) => {
+  const { userA, userB } = request.body || {};
+
+  if (!userA || !userA.skillsOffered || !userB || !userB.skillsOffered) {
+    return reply.status(400).send({ error: 'Both userA and userB with skillsOffered arrays are required' });
+  }
+
+  const db = getDb();
+  const bundles = await findOptimalEntangledBundles({ userA, userB, db });
+  return {
+    totalBundlesFound: bundles.length,
+    topEntangledBundle: bundles.length > 0 ? bundles[0] : null,
+    recommendedBundles: bundles
+  };
+});
+
+/**
+ * Unified Master Multi-Objective Trade Global Optimization API
+ */
+fastify.post('/api/master-optimizer/recommend', async (request, reply) => {
+  const { currentUser, allUsers } = request.body || {};
+
+  if (!currentUser || !Array.isArray(allUsers)) {
+    return reply.status(400).send({ error: 'currentUser and allUsers array are required' });
+  }
+
+  const db = getDb();
+  const globalOptimizedTrades = await findGlobalOptimalTrades(currentUser, allUsers, db);
+  return {
+    totalOptimalTradesFound: globalOptimizedTrades.length,
+    topParetoTrade: globalOptimizedTrades.length > 0 ? globalOptimizedTrades[0] : null,
+    optimizedRecommendations: globalOptimizedTrades
+  };
+});
+
 // Start Server
+// ============================================================
+// LEARN PATHWAYS — Online Platform Courses Hub + AI Story Tutor
+// ============================================================
+
+// GET /api/learn/platforms — Returns filtered list of curated online courses
+fastify.get('/api/learn/platforms', { preHandler: verifyAuthToken }, async (request, reply) => {
+  const { search = '', category = 'All', platform = 'All', isFree = '' } = request.query || {};
+
+  let courses = [...MOCK_ONLINE_COURSES];
+
+  if (search.trim()) {
+    const q = search.toLowerCase();
+    courses = courses.filter(c =>
+      c.title.toLowerCase().includes(q) ||
+      c.provider.toLowerCase().includes(q) ||
+      c.category.toLowerCase().includes(q) ||
+      (c.skillsLearned || []).some(s => s.toLowerCase().includes(q)) ||
+      (c.partnerUniversity || '').toLowerCase().includes(q)
+    );
+  }
+  if (category && category !== 'All') {
+    courses = courses.filter(c => c.category === category);
+  }
+  if (platform && platform !== 'All') {
+    courses = courses.filter(c => c.provider === platform);
+  }
+  if (isFree === 'true') {
+    courses = courses.filter(c => c.isFree === true);
+  }
+
+  const allCategories = ['All', ...new Set(MOCK_ONLINE_COURSES.map(c => c.category))];
+  const allPlatforms = ['All', ...new Set(MOCK_ONLINE_COURSES.map(c => c.provider))];
+
+  return {
+    courses,
+    total: courses.length,
+    categories: allCategories,
+    platforms: allPlatforms
+  };
+});
+
+// POST /api/learn/platforms/bookmark — Toggle bookmark a course for current user
+fastify.post('/api/learn/platforms/bookmark', { preHandler: verifyAuthToken }, async (request, reply) => {
+  const db = getDb();
+  const { courseId } = request.body || {};
+  if (!courseId) return reply.status(400).send({ error: 'courseId is required' });
+
+  const user = await db.collection('users').findOne({ firebaseUid: request.user.firebaseUid });
+  if (!user) return reply.status(404).send({ error: 'User not found' });
+
+  const savedCourses = user.savedCourses || [];
+  const isBookmarked = savedCourses.includes(courseId);
+  const newSavedCourses = isBookmarked
+    ? savedCourses.filter(id => id !== courseId)
+    : [...savedCourses, courseId];
+
+  await db.collection('users').updateOne(
+    { firebaseUid: request.user.firebaseUid },
+    { $set: { savedCourses: newSavedCourses } }
+  );
+
+  return { isBookmarked: !isBookmarked, savedCourses: newSavedCourses };
+});
+
+// ============================================================
+// AI STORY TUTOR — Modules + Generation + XP + Badges
+// ============================================================
+
+// Built-in story module catalog (used when user has no custom topic)
+const STORY_MODULES = [
+  {
+    id: 'mod-gen-ai',
+    title: 'Generative AI Fundamentals',
+    category: 'Tech & Coding',
+    icon: '🤖',
+    tagline: 'A future AI engineer navigating an algorithmic world',
+    description: 'Journey through the age of artificial intelligence. Make decisions, solve problems, and master GenAI concepts through an interactive sci-fi narrative.',
+    skillsLearned: ['Prompt Engineering', 'LLM Concepts', 'AI Ethics', 'Neural Networks'],
+    totalChapters: 4,
+    xpReward: 150,
+    badgeOnComplete: 'AI Pioneer 🤖'
+  },
+  {
+    id: 'mod-finance',
+    title: 'Financial Literacy Quest',
+    category: 'Finance',
+    icon: '💰',
+    tagline: 'From broke student to savvy investor',
+    description: 'Follow Riya, a college student who inherits a small sum and must make smart financial decisions. Learn budgeting, investing, and wealth-building principles.',
+    skillsLearned: ['Budgeting', 'Stock Investing', 'Compound Interest', 'Emergency Funds'],
+    totalChapters: 4,
+    xpReward: 120,
+    badgeOnComplete: 'Finance Wizard 💰'
+  },
+  {
+    id: 'mod-startup',
+    title: 'The Startup Founder Journey',
+    category: 'Business',
+    icon: '🚀',
+    tagline: 'Build your dream startup from a garage idea',
+    description: 'You are a first-time founder with a big idea. Navigate investor pitches, product-market fit challenges, hiring decisions, and scaling pivots in this business epic.',
+    skillsLearned: ['Business Modeling', 'MVP Development', 'Fundraising', 'Team Building'],
+    totalChapters: 4,
+    xpReward: 130,
+    badgeOnComplete: 'Startup Founder 🚀'
+  },
+  {
+    id: 'mod-cybersec',
+    title: 'Cybersecurity: The Digital Heist',
+    category: 'Tech & Coding',
+    icon: '🛡️',
+    tagline: 'A white-hat hacker vs. a shadowy threat actor',
+    description: 'You are a security analyst uncovering a sophisticated cyberattack. Learn real-world cybersecurity concepts while making high-stakes decisions to protect critical infrastructure.',
+    skillsLearned: ['Threat Analysis', 'Network Security', 'Phishing Prevention', 'Incident Response'],
+    totalChapters: 4,
+    xpReward: 140,
+    badgeOnComplete: 'Cyber Guardian 🛡️'
+  }
+];
+
+// GET /api/learn/stories — Returns module list and user's current progress
+fastify.get('/api/learn/stories', { preHandler: verifyAuthToken }, async (request, reply) => {
+  const db = getDb();
+  const user = await db.collection('users').findOne({ firebaseUid: request.user.firebaseUid });
+  if (!user) return reply.status(404).send({ error: 'User not found' });
+
+  const storyProgress = user.storyProgress || { xp: 0, completedModuleIds: [], badgesEarned: [] };
+
+  return {
+    modules: STORY_MODULES,
+    userProgress: storyProgress
+  };
+});
+
+// POST /api/learn/stories/generate — Generate AI story chapter with quiz + choice + XP
+fastify.post('/api/learn/stories/generate', { preHandler: verifyAuthToken }, async (request, reply) => {
+  const db = getDb();
+  const { moduleId, customTopic, chapterNumber = 1, choiceId, quizAnswerIndex } = request.body || {};
+
+  const user = await db.collection('users').findOne({ firebaseUid: request.user.firebaseUid });
+  if (!user) return reply.status(404).send({ error: 'User not found' });
+
+  // Resolve module or build a dynamic one from customTopic
+  let module = STORY_MODULES.find(m => m.id === moduleId);
+  if (!module && customTopic) {
+    module = {
+      id: `custom-${Date.now()}`,
+      title: customTopic,
+      category: 'Custom Quest',
+      icon: '✨',
+      tagline: `An AI-powered learning adventure about ${customTopic}`,
+      description: `An AI-generated immersive learning quest covering the key concepts, real-world applications, and decision challenges of ${customTopic}.`,
+      skillsLearned: [customTopic, 'Critical Thinking', 'Problem Solving', 'Applied Knowledge'],
+      totalChapters: 4,
+      xpReward: 120,
+      badgeOnComplete: `${customTopic} Expert ✨`
+    };
+  }
+
+  if (!module) {
+    return reply.status(400).send({ error: 'Invalid moduleId or customTopic required' });
+  }
+
+  // ---- Generate chapter content deterministically based on topic + chapter ----
+  const topic = module.title;
+  const skills = module.skillsLearned || [];
+
+  const chapterTemplates = [
+    {
+      title: `Chapter 1: The Beginning — Introduction to ${topic}`,
+      narrative: `You step into a world where ${topic} is the key to everything. Your mentor, an expert in ${skills[0] || topic}, hands you your first challenge. "Before you can master anything," they say, "you must understand the foundations." The path ahead is unclear, but your curiosity drives you forward. You notice two routes on the map — one familiar, one completely unknown.`,
+      choices: [
+        { id: 'c1a', text: `Study the basics of ${skills[0] || topic} thoroughly before acting`, isCorrect: true, feedback: `✅ Excellent strategic thinking! Understanding the foundation of ${skills[0] || topic} first sets you up for long-term success. You gain +15 XP for being methodical.` },
+        { id: 'c1b', text: `Jump straight in and learn by trial and error`, isCorrect: false, feedback: `❌ Bold, but risky! While learning by doing has its place, skipping fundamentals in ${topic} often leads to costly mistakes. You can still recover, but take a moment to plan.` }
+      ],
+      quiz: {
+        question: `Which of the following best describes the core principle of ${skills[0] || topic}?`,
+        options: [
+          `Applying ${skills[0] || topic} to solve real-world problems through structured thinking`,
+          `Memorizing facts about ${topic} without understanding the "why"`,
+          `Avoiding ${skills[1] || 'complex challenges'} by delegating all decisions`,
+          `Using only traditional methods without exploring modern approaches`
+        ],
+        correctIndex: 0,
+        explanation: `${skills[0] || topic} is fundamentally about structured problem solving and real-world application — not rote memorization. This insight will power your entire journey.`
+      }
+    },
+    {
+      title: `Chapter 2: The Challenge — Applying ${skills[1] || topic} in Practice`,
+      narrative: `You have survived the first test, but your mentor raises the stakes. A real crisis unfolds — a team depending on you needs someone who can apply ${skills[1] || topic} under pressure. Data floods your screen. Deadlines loom. You must choose your approach carefully — the wrong move could set the project back by weeks.`,
+      choices: [
+        { id: 'c2a', text: `Use ${skills[1] || topic} frameworks to break the problem into smaller parts`, isCorrect: true, feedback: `✅ Brilliant! Breaking down complex problems using ${skills[1] || topic} principles is a hallmark of expert practitioners. The team breathes a sigh of relief. +20 XP.` },
+        { id: 'c2b', text: `Make a quick decision based on instinct alone`, isCorrect: false, feedback: `⚠️ Instinct is valuable, but for technical decisions in ${topic}, structured analysis prevents major errors. Your team trusts you — let the framework guide you.` }
+      ],
+      quiz: {
+        question: `In the context of ${topic}, what is the most effective way to handle complexity?`,
+        options: [
+          `Ignore complexity and focus only on simple cases`,
+          `Decompose the problem into manageable components and solve each systematically`,
+          `Wait for someone more experienced to make all decisions`,
+          `Apply a single universal solution to every situation`
+        ],
+        correctIndex: 1,
+        explanation: `Decomposition is a universal problem-solving strategy in ${topic}. By breaking complexity into smaller, manageable parts, you can apply targeted solutions and maintain quality.`
+      }
+    },
+    {
+      title: `Chapter 3: The Turning Point — ${skills[2] || 'Advanced Mastery'} Unlocked`,
+      narrative: `Everything changes in Chapter 3. You've been offered a seat at the table with industry leaders who use ${skills[2] || topic} at the highest level. But first, they give you a litmus test — a scenario that requires deep understanding of both theory and real-world tradeoffs. Your choices here could define your career.`,
+      choices: [
+        { id: 'c3a', text: `Demonstrate mastery of ${skills[2] || topic} with confidence and data-backed reasoning`, isCorrect: true, feedback: `✅ Outstanding! Leading with evidence and expertise in ${skills[2] || topic} earns you instant credibility. The room is impressed. +25 XP unlocked!` },
+        { id: 'c3b', text: `Defer all decisions to the senior leaders to avoid risk`, isCorrect: false, feedback: `⚠️ Deference has its place, but in this moment, the leaders are testing your readiness. Applying your ${topic} knowledge here was the right move — don't undersell yourself.` }
+      ],
+      quiz: {
+        question: `What distinguishes an expert in ${topic} from a beginner?`,
+        options: [
+          `Experts simply have more years of experience`,
+          `Experts can apply ${skills[2] || 'advanced concepts'} to novel situations with confidence and adaptability`,
+          `Experts always follow rules without deviation`,
+          `Experts never make mistakes`
+        ],
+        correctIndex: 1,
+        explanation: `True expertise in ${topic} isn't just experience — it's the ability to adapt ${skills[2] || 'advanced principles'} to new, unfamiliar situations. That's the skill that defines mastery.`
+      }
+    },
+    {
+      title: `Chapter 4: The Finale — Your ${topic} Legacy`,
+      narrative: `The final chapter. You stand at the summit of your ${topic} journey. Looking back, you've applied ${skills.slice(0, 3).join(', ')} to overcome every obstacle thrown at you. Now you face the ultimate test — presenting your complete project to a global audience. Your decisions in this moment will define your legacy as a ${topic} practitioner.`,
+      choices: [
+        { id: 'c4a', text: `Share your full journey transparently, including the failures and lessons learned`, isCorrect: true, feedback: `✅ PERFECT! Authenticity and growth mindset define the most respected practitioners in ${topic}. The audience gives you a standing ovation. Full ${module.xpReward} XP awarded! 🏆` },
+        { id: 'c4b', text: `Only showcase the successes to appear polished and professional`, isCorrect: false, feedback: `⚠️ While showcasing wins matters, hiding the learning journey misses an opportunity for genuine connection and trust — the true currency in ${topic} communities.` }
+      ],
+      quiz: {
+        question: `Which skill best summarizes the highest level of ${topic} mastery?`,
+        options: [
+          `Perfectly executing a predefined script without deviation`,
+          `Continuous learning, adapting, and sharing knowledge with the broader community`,
+          `Completing one large project and calling it done`,
+          `Knowing only the theory without practical application`
+        ],
+        correctIndex: 1,
+        explanation: `The highest form of ${topic} mastery is a cycle: learn, apply, fail, grow, and teach. This perpetual loop is what separates the truly great from the merely competent.`
+      }
+    }
+  ];
+
+  const chapterIdx = Math.min(chapterNumber - 1, chapterTemplates.length - 1);
+  const chapter = chapterTemplates[chapterIdx];
+
+  // --- Handle Choice Feedback ---
+  let choiceFeedback = null;
+  let xpEarned = 0;
+  if (choiceId) {
+    const chosen = chapter.choices.find(c => c.id === choiceId);
+    if (chosen) {
+      choiceFeedback = { isCorrect: chosen.isCorrect, feedback: chosen.feedback };
+      if (chosen.isCorrect) xpEarned += 15 + (chapterIdx * 5);
+    }
+  }
+
+  // --- Handle Quiz Answer ---
+  let quizFeedback = null;
+  if (quizAnswerIndex !== undefined && quizAnswerIndex !== null) {
+    const isCorrect = quizAnswerIndex === chapter.quiz.correctIndex;
+    quizFeedback = {
+      isCorrect,
+      correctIndex: chapter.quiz.correctIndex,
+      explanation: chapter.quiz.explanation
+    };
+    if (isCorrect) xpEarned += 20 + (chapterIdx * 5);
+  }
+
+  // --- Update user XP and check for badge on module completion ---
+  let newBadge = null;
+  const storyProgress = user.storyProgress || { xp: 0, completedModuleIds: [], badgesEarned: [] };
+  const newXp = (storyProgress.xp || 0) + xpEarned;
+  let completedModuleIds = storyProgress.completedModuleIds || [];
+  let badgesEarned = storyProgress.badgesEarned || [];
+
+  // Award badge if final chapter completed with correct answer
+  const isFinalChapter = chapterNumber >= 4;
+  const justCompletedModule = isFinalChapter && (choiceFeedback?.isCorrect || quizFeedback?.isCorrect);
+  if (justCompletedModule && !completedModuleIds.includes(module.id)) {
+    completedModuleIds = [...completedModuleIds, module.id];
+    badgesEarned = [...badgesEarned, module.badgeOnComplete];
+    newBadge = module.badgeOnComplete;
+    xpEarned += module.xpReward; // Bonus XP for completion
+  }
+
+  const updatedProgress = { xp: newXp, completedModuleIds, badgesEarned };
+  await db.collection('users').updateOne(
+    { firebaseUid: request.user.firebaseUid },
+    { $set: { storyProgress: updatedProgress } }
+  );
+
+  return {
+    module,
+    chapter: {
+      number: chapterNumber,
+      title: chapter.title,
+      narrative: chapter.narrative,
+      choices: chapter.choices.map(c => ({ id: c.id, text: c.text })),
+      quiz: { question: chapter.quiz.question, options: chapter.quiz.options }
+    },
+    choiceFeedback,
+    quizFeedback,
+    xpEarned,
+    newBadge,
+    isModuleComplete: justCompletedModule,
+    userProgress: updatedProgress
+  };
+});
+
 async function start() {
   await connectDb();
 

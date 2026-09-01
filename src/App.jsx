@@ -10,6 +10,7 @@ import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import ChatModal from './components/ChatModal';
 import ReviewModal from './components/ReviewModal';
+import RewardAnimation from './components/RewardAnimation';
 import { initPushNotifications } from './services/notifications';
 import CinematicParticleCanvas from './CinematicParticleCanvas';
 
@@ -34,13 +35,9 @@ export default function App() {
   const [appFlow, setAppFlow] = useState('splash');
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-    syncStatusBarTheme(theme);
-  }, [theme]);
+    document.documentElement.classList.add('dark');
+    syncStatusBarTheme('dark');
+  }, []);
 
   useEffect(() => {
     initPushNotifications();
@@ -49,10 +46,15 @@ export default function App() {
 
   useEffect(() => {
     if (token) {
-      fetchCurrentUser();
-      fetchMatches();
-      fetchTrades();
-      fetchSessions();
+      fetchCurrentUser().then(success => {
+        if (success) {
+          fetchMatches();
+          fetchTrades();
+          fetchSessions();
+        } else {
+          setAppFlow('auth');
+        }
+      });
     }
   }, [token, fetchCurrentUser, fetchMatches, fetchTrades, fetchSessions]);
 
@@ -93,6 +95,9 @@ export default function App() {
       {/* Real-time In-App Notification Toast Banner */}
       <NotificationToast />
 
+      {/* Global Reward Animation Overlay */}
+      <RewardAnimation />
+
       {/* Backend Hydration Gate Loader: hold loading screen while logged-in profile loads */}
       {token && !userProfile && loading && (
         <LoadingScreen message="Connecting to Barterly network & loading your profile..." />
@@ -115,7 +120,7 @@ export default function App() {
 
       {/* Main App Shell */}
       {appFlow === 'app' && (
-        <div className="min-h-screen min-h-[100dvh] w-full max-w-full flex flex-col bg-background text-on-surface font-body selection:bg-primary selection:text-white overflow-x-hidden">
+        <div className="relative z-10 min-h-screen min-h-[100dvh] w-full max-w-full flex flex-col bg-transparent text-on-surface font-body selection:bg-primary selection:text-white overflow-x-hidden">
           {/* Top Header Navbar */}
           <Navbar />
 

@@ -28,7 +28,7 @@ export default function CalendarView() {
     setActiveSafeZoneSession(session);
     setLoadingZones(true);
     try {
-      const res = await api.getSafeZones(userProfile?.neighborhood || 'Downtown');
+      const res = await api.getSafeZones(userProfile?.neighborhood);
       setSafeZones(res.zones || []);
     } catch (err) {
       alert(`Could not fetch safe zones: ${err.message}`);
@@ -139,7 +139,7 @@ export default function CalendarView() {
           <button onClick={() => setActiveSafeZoneSession(null)} className="absolute top-2 right-2 text-blue-700 font-bold text-xs">✕ Close</button>
           <div className="flex items-center gap-2 text-blue-900 font-headline font-bold text-sm">
             <MapPin className="w-4 h-4 text-blue-600" />
-            <span>Verified Safe Meetup Zones near {userProfile?.neighborhood || 'Downtown'}</span>
+            <span>Verified Safe Meetup Zones near {userProfile?.neighborhood}</span>
           </div>
           {loadingZones ? (
             <p className="text-xs text-secondary italic">Loading safe locations...</p>

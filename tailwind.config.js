@@ -7,15 +7,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#f9f9f9',
+        background: '#050a15',
         surface: {
-          DEFAULT: '#ffffff',
-          dim: '#dadada',
-          container: '#eeeeee',
-          high: '#e8e8e8',
-          highest: '#e2e2e2'
+          DEFAULT: '#0f172a',
+          dim: '#1e293b',
+          container: '#1e293b',
+          high: '#334155',
+          highest: '#475569'
         },
-        'on-surface': '#1b1b1b',
+        'on-surface': '#f8fafc',
         primary: {
           DEFAULT: '#b60100',
           container: '#e50000',

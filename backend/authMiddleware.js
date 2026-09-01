@@ -5,7 +5,7 @@ import path from 'path';
 let firebaseAdminInitialized = false;
 
 // Initialize Firebase Admin SDK from JSON file or process.env
-const serviceAccountPath = path.resolve(process.cwd(), 'barterly-2026-firebase-adminsdk-fbsvc-61883b1fe7.json');
+const serviceAccountPath = path.resolve(process.cwd(), 'keys', 'barterly-2026-firebase-adminsdk-fbsvc-61883b1fe7.json');
 
 if (fs.existsSync(serviceAccountPath)) {
   try {

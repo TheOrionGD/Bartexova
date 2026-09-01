@@ -3,22 +3,22 @@ import { useStore } from '../store/useStore';
 import { loginWithEmail, registerWithEmail } from '../services/firebase';
 import { api } from '../services/api';
 import { getGPSLocation } from '../services/location';
-import { 
-  Plus, 
-  Trash2, 
-  ShieldCheck, 
-  Sparkles, 
-  MapPin, 
-  Compass, 
-  CheckCircle2, 
-  Mail, 
-  Lock, 
-  ArrowRight, 
-  RefreshCw, 
-  AlertCircle, 
-  User, 
-  Smartphone, 
-  KeyRound, 
+import {
+  Plus,
+  Trash2,
+  ShieldCheck,
+  Sparkles,
+  MapPin,
+  Compass,
+  CheckCircle2,
+  Mail,
+  Lock,
+  ArrowRight,
+  RefreshCw,
+  AlertCircle,
+  User,
+  Smartphone,
+  KeyRound,
   HeartHandshake,
   Repeat,
   Globe,
@@ -58,9 +58,9 @@ export default function AuthPage({ onAuthSuccess }) {
 
   // Onboarding profile
   const [name, setName] = useState('');
-  const [neighborhood, setNeighborhood] = useState('Downtown Brooklyn');
+  const [neighborhood, setNeighborhood] = useState('');
   const [bio, setBio] = useState('');
-  
+
   // Real-time location and platform state
   const [latitude, setLatitude] = useState(null);
   const [longitude, setLongitude] = useState(null);
@@ -75,7 +75,7 @@ export default function AuthPage({ onAuthSuccess }) {
   const [barterPreference, setBarterPreference] = useState('either');
   const [neighborhoodStatus, setNeighborhoodStatus] = useState('resident');
   const [verificationType] = useState('community_reference');
-  
+
   const [skillsOffered, setSkillsOffered] = useState([
     { title: 'Guitar Lessons', category: 'Music' }
   ]);
@@ -182,7 +182,7 @@ export default function AuthPage({ onAuthSuccess }) {
       setError('Please complete all required profile fields (Full Name, Neighborhood, Offered & Wanted Skills)');
       return;
     }
-    
+
     let calculatedBadge = 'Completed Profile';
     if (
       trustAgreement &&
@@ -228,9 +228,9 @@ export default function AuthPage({ onAuthSuccess }) {
     <div className="min-h-screen bg-gradient-to-b from-[#18262b] via-[#121c20] to-[#0c1316] text-slate-100 flex flex-col justify-start items-center pb-12 font-body selection:bg-amber-500 selection:text-slate-950">
       {/* Safe Area Top Layer */}
       <div className="top-blank-offwhite-layer pointer-events-none select-none sticky top-0 z-50 bg-[#18262b] border-b border-amber-500/10" aria-hidden="true" />
-      
+
       <div className="w-full max-w-md sm:max-w-lg bg-[#162227]/90 backdrop-blur-xl rounded-3xl border border-amber-500/20 shadow-[0_20px_60px_rgba(0,0,0,0.7)] p-6 sm:p-8 my-6 mx-4 sm:mx-auto overflow-hidden relative">
-        
+
         {/* Top Metallic Bevel Highlight */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-700 via-amber-500 to-rose-700" />
 
@@ -272,8 +272,8 @@ export default function AuthPage({ onAuthSuccess }) {
             <div className="flex-1">
               <p className="font-semibold text-rose-100">{error}</p>
             </div>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => setError(null)}
               className="text-rose-400 hover:text-rose-200 font-bold ml-1"
             >
@@ -289,11 +289,10 @@ export default function AuthPage({ onAuthSuccess }) {
               <button
                 type="button"
                 onClick={() => { setAuthTab('login'); setError(null); }}
-                className={`py-2.5 rounded-full transition-all duration-300 flex items-center justify-center gap-2 ${
-                  authTab === 'login' 
-                    ? 'bg-gradient-to-r from-rose-800/90 to-amber-800/90 text-amber-100 shadow-[0_2px_10px_rgba(180,70,40,0.4)] font-extrabold border border-amber-500/30' 
+                className={`py-2.5 rounded-full transition-all duration-300 flex items-center justify-center gap-2 ${authTab === 'login'
+                    ? 'bg-gradient-to-r from-rose-800/90 to-amber-800/90 text-amber-100 shadow-[0_2px_10px_rgba(180,70,40,0.4)] font-extrabold border border-amber-500/30'
                     : 'text-slate-400 hover:text-slate-200'
-                }`}
+                  }`}
               >
                 <LogIn className="w-4 h-4 text-amber-300" />
                 Sign In
@@ -301,11 +300,10 @@ export default function AuthPage({ onAuthSuccess }) {
               <button
                 type="button"
                 onClick={() => { setAuthTab('register'); setError(null); }}
-                className={`py-2.5 rounded-full transition-all duration-300 flex items-center justify-center gap-2 ${
-                  authTab === 'register' 
-                    ? 'bg-gradient-to-r from-rose-800/90 to-amber-800/90 text-amber-100 shadow-[0_2px_10px_rgba(180,70,40,0.4)] font-extrabold border border-amber-500/30' 
+                className={`py-2.5 rounded-full transition-all duration-300 flex items-center justify-center gap-2 ${authTab === 'register'
+                    ? 'bg-gradient-to-r from-rose-800/90 to-amber-800/90 text-amber-100 shadow-[0_2px_10px_rgba(180,70,40,0.4)] font-extrabold border border-amber-500/30'
                     : 'text-slate-400 hover:text-slate-200'
-                }`}
+                  }`}
               >
                 <UserPlus className="w-4 h-4 text-amber-300" />
                 Create Account
@@ -377,7 +375,7 @@ export default function AuthPage({ onAuthSuccess }) {
               <h3 className="text-[11px] font-black uppercase tracking-widest text-amber-300 text-center mb-4">
                 THE BARTERLY ECOSYSTEM
               </h3>
-              
+
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="p-2 bg-[#142025]/80 rounded-xl border border-amber-500/10 flex flex-col items-center">
                   <div className="w-8 h-8 rounded-full bg-teal-950/60 border border-teal-500/30 flex items-center justify-center mb-1.5">
@@ -449,7 +447,7 @@ export default function AuthPage({ onAuthSuccess }) {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Downtown Brooklyn, Williamsburg, etc."
+                  placeholder=""
                   value={neighborhood}
                   onChange={(e) => setNeighborhood(e.target.value)}
                   className="w-full bg-[#142025] p-3 text-xs border border-amber-500/30 rounded-xl focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 text-slate-100 transition-all"
@@ -461,7 +459,7 @@ export default function AuthPage({ onAuthSuccess }) {
                 <span className="block text-[10px] font-black text-amber-400 uppercase tracking-widest mb-1.5">
                   GPS Verification (Radius Matching)
                 </span>
-                
+
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <button
                     type="button"
@@ -474,19 +472,17 @@ export default function AuthPage({ onAuthSuccess }) {
                   </button>
 
                   <div className="flex-1 flex flex-wrap items-center gap-1.5">
-                    <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg border ${
-                      latitude !== null
+                    <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg border ${latitude !== null
                         ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40'
                         : 'bg-amber-950/60 text-amber-300 border-amber-500/40'
-                    }`}>
+                      }`}>
                       {latitude !== null ? '✓ GPS Verified' : 'GPS Pending'}
                     </span>
 
-                    <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg border ${
-                      isAndroidDevice
+                    <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg border ${isAndroidDevice
                         ? 'bg-blue-950/60 text-blue-300 border-blue-500/40'
                         : 'bg-slate-900/60 text-slate-400 border-slate-700/40'
-                    }`}>
+                      }`}>
                       {isAndroidDevice ? 'Android Device' : 'Web/Desktop'}
                     </span>
                   </div>

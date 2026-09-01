@@ -199,12 +199,16 @@ const fragmentShader = `
     float alpha = smoothstep(0.5, 0.0, dist);
     alpha = pow(alpha, 1.4) * vAlpha * 1.25;
 
-    // Pure glowing monochrome white
-    vec3 color = vec3(1.15);
+    // Aesthetic coloring: Deep Crimson to Vibrant Amber based on type
+    vec3 colorPrimary = vec3(0.8, 0.05, 0.05); // Crimson
+    vec3 colorSecondary = vec3(1.0, 0.6, 0.1); // Amber
+    vec3 color = mix(colorPrimary, colorSecondary, vType / 3.0);
 
     // Boosted bloom intensity for core cloud particles
     if (vType < 0.5) {
-      color *= 1.3;
+      color *= 1.4; // Brighter red cores
+    } else if (vType > 1.5) {
+      color *= 1.2; // Brighter amber satellites
     }
 
     gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
@@ -240,7 +244,7 @@ export const CinematicParticleCanvas = () => {
     container.appendChild(renderer.domElement);
 
     // ── 2. Particle Geometry Construction (160,000+ total particles) ──────
-    const MAIN_COUNT = 140000;
+    const MAIN_COUNT = 0; // Removed center points as requested
     const STARS_COUNT = 3500;
     const ORBIT_COUNT = 10000;
     const SATELLITE_COUNT = 4500;
@@ -470,7 +474,7 @@ export const CinematicParticleCanvas = () => {
     };
   }, []);
 
-  return <div ref={containerRef} className="fixed inset-0 w-screen h-screen pointer-events-none z-10 overflow-hidden" />;
+  return <div ref={containerRef} className="fixed inset-0 w-screen h-screen pointer-events-none -z-10 overflow-hidden" />;
 };
 
 export default CinematicParticleCanvas;

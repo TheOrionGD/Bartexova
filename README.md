@@ -5,34 +5,23 @@
 [![Release](https://img.shields.io/badge/Release-v2.0.0%20Stable-amber?style=flat-square)](android/app/release/app-release.apk)
 [![License](https://img.shields.io/badge/License-MIT-purple?style=flat-square)](PRIVACY_POLICY.md)
 
-**Barterly** is a mobile-first, peer-to-peer skill trading platform where human talent is currency. Members exchange skills directly (e.g., *React Coding for Spanish Lessons*, *UI/UX Figma Audits for Guitar Lessons*), earn time credits, build public reputation, and exchange knowledge safely—without spending money.
+**Barterly** is a mobile-first, comprehensive 3-Pathway skill empowerment platform. Members can exchange skills directly peer-to-peer, discover curated courses from online platforms like Coursera & HP LIFE, or learn through interactive AI storytelling tutor quests—without financial barriers.
 
 ---
 
-## 🌟 Key System Features
+## 🌟 3 Pathways Skill Ecosystem
 
-### 1. 🔄 Reciprocal Skill Matching Engine
-* Two-sided matching algorithm connecting nearby members based on overlapping skills offered and requested.
-* Neighborhood GPS verification (`isAndroidDevice: true`) for local community trading.
+### 🔄 Pathway 1: Skill Trade (Peer-to-Peer Barter)
+* **Reciprocal 2-Way Match Engine:** Connects nearby members across **20 skill categories** (Tech, AI/ML, Design, Music, Languages, Culinary, Business, Trades, etc.) based on overlapping skills offered and requested.
+* **Neighborhood Verification & Time Banking:** Neighborhood GPS verification and automatic **+1.0 Time Credit** allocation per completed trade session.
 
-### 2. ⏳ Time-Banking Ledger
-* Automatic credit allocation: Every member earns **+1.0 Time Credit** upon completing a trade session.
-* Immutable transaction history tracking credit accumulation and usage.
+### 🎓 Pathway 2: Skill Learn (Online Platforms Hub)
+* **Curated Course Aggregator:** Integrated discovery hub featuring top-rated courses from **Coursera**, **Great Learning**, **HP LIFE**, **Udemy**, **edX**, **freeCodeCamp**, and **Khan Academy**.
+* **Search & Bookmarking:** Search by skill topic, filter by provider or category, toggle Free-only audit options, and save bookmarked courses to your profile's learning track.
 
-### 3. 🔒 Dual Post-Trade Feedback System
-* **Step 1: Private Platform Safety Audit (Required):** Confidential operational feedback (punctuality, skill delivery, safety checklist) visible strictly to platform safety admins.
-* **Step 2: Public Skill Endorsement (Optional, <20s UX):** Public 1–5 star rating score, single-tap skill tags (`Clear Explainer`, `Technical Pro`, `Super Patient`), written testimonial, and profile visibility controls (Hide/Unhide toggle).
-
-### 4. 🛡️ Verified Community Member Badge
-* Systemic platform accreditation automatically awarded when achieving:
-  * ≥ 5 completed trade sessions
-  * ≥ 4.5 average public endorsement rating
-  * ≥ 90% message response rate
-  * Identity/Email verification
-
-### 5. 📱 Native Android APK & FCM Push Notifications
-* Built for Android via **Capacitor 7** (`com.barterly.app`).
-* Integrated Firebase Cloud Messaging (FCM) for real-time trade alerts and session start reminders.
+### 📖 Pathway 3: Skill Learn (AI Interactive Storytelling Tutor)
+* **Interactive Story Quests:** Pick featured skill adventures (*Python Code Investigator*, *Startup Pitch Negotiator*) or type any custom topic to generate an AI narrative quest.
+* **Branching Choices & Concept Cards:** Real-world decision points with instant feedback, concept takeaway cheat sheets, chapter quizzes, XP progress, and profile completion badges.
 
 ---
 
@@ -40,7 +29,8 @@
 
 | Layer | Technologies & Tools |
 | :--- | :--- |
-| **Frontend Web App** | React 18, Vite 6, Tailwind CSS, Zustand (State), Lucide Icons |
+| **Frontend Web App** | React 19, Vite 6, Tailwind CSS, Zustand (State), Lucide Icons |
+| **3 Pathways Modules** | `PathwaySelector`, `SkillLearnPlatforms`, `SkillLearnAIStory`, `BrowsePage` (20 Domains) |
 | **Mobile Runtime** | Capacitor 7 (`@capacitor/app`, `@capacitor/push-notifications`, `@capacitor-firebase/authentication`) |
 | **Backend API Server** | Node.js, Fastify Framework, MongoDB Atlas, Socket.io (Real-time Chat), Zod (Validation) |
 | **Authentication & Security** | Firebase Authentication, Email OTP, HTTPS/TLS Encryption, Profanity/Toxicity Scanners |

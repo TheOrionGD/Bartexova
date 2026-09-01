@@ -48,7 +48,11 @@ export const userProfileSchema = z.object({
   // Time-Banking Ledger & Peer Skill Badges
   timeCredits: z.number().default(2.0),
   creditLedger: z.array(z.any()).default([]),
-  peerBadges: z.array(z.string()).default([])
+  peerBadges: z.array(z.string()).default([]),
+
+  // 3 Pathways: Online Platform Bookmarks & AI Storytelling Progress
+  savedCourses: z.array(z.string()).default([]),
+  storyProgress: z.any().optional()
 });
 
 export const userUpdateSchema = z.object({
@@ -83,7 +87,11 @@ export const userUpdateSchema = z.object({
   // Time-Banking Ledger & Peer Skill Badges
   timeCredits: z.number().optional(),
   creditLedger: z.array(z.any()).optional(),
-  peerBadges: z.array(z.string()).optional()
+  peerBadges: z.array(z.string()).optional(),
+
+  // 3 Pathways: Online Platform Bookmarks & AI Storytelling Progress
+  savedCourses: z.array(z.string()).optional(),
+  storyProgress: z.any().optional()
 });
 
 const DISPOSABLE_DOMAINS = new Set([

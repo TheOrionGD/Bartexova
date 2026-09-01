@@ -1,24 +1,24 @@
 /**
- * Barterly Two-Sided & Multi-Party Matching Engine
+ * Barterly Multi-Party Heterogeneous Skill Exchange Cycle Discovery Engine
  * 
- * Detects:
- * 1. Reciprocal 1:1 matches (User A offers what B wants, and B offers what A wants).
- * 2. Multi-party trade cycles (3-way or 4-way cycles: A -> B -> C -> A, etc.).
+ * Executes general recursive Depth-First Search (DFS) to discover closed
+ * circular trade loops of arbitrary length N (3 <= N <= N_max), constrained
+ * by directional skill compatibility and bottleneck leg confidence scoring.
  */
 
 // Normalized comparison: trim, lowercase, strip noise words
-function normalizeTitle(title) {
+export function normalizeTitle(title) {
   if (!title) return '';
   return title
     .toLowerCase()
-    .replace(/\b(lessons|tutoring|help|practice|class|classes|training|instruction)\b/g, '')
+    .replace(/\b(lessons|tutoring|help|practice|class|classes|training|instruction|service)\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 const SYNONYM_CLUSTERS = [
   ['guitar', 'piano', 'singing', 'music', 'drums', 'ukulele', 'vocal', 'bass', 'instrument'],
-  ['web design', 'design', 'ui', 'ux', 'graphic design', 'logo', 'figma', 'photoshop', 'illustrator'],
+  ['web design', 'design', 'ui', 'ux', 'graphic design', 'logo', 'figma', 'photoshop', 'illustrator', 'programming', 'coding', 'web'],
   ['fitness', 'yoga', 'workout', 'personal fitness', 'meditation', 'pilates', 'coaching', 'trainer'],
   ['cooking', 'baking', 'chef', 'food', 'culinary', 'meal prep', 'kitchen'],
   ['spanish', 'french', 'german', 'english', 'mandarin', 'italian', 'japanese', 'language', 'conversation'],
@@ -26,7 +26,7 @@ const SYNONYM_CLUSTERS = [
   ['gardening', 'plants', 'landscaping', 'botany', 'organic gardening', 'yard']
 ];
 
-function areSemanticSynonyms(termA, termB) {
+export function areSemanticSynonyms(termA, termB) {
   const normA = normalizeTitle(termA);
   const normB = normalizeTitle(termB);
   if (!normA || !normB) return false;
@@ -48,45 +48,29 @@ export function findMatchingSkills(offeredList, wantedList) {
 
       if (!offeredTitleNorm || !wantedTitleNorm) continue;
 
-      // Exact title match
       if (offeredTitleNorm === wantedTitleNorm) {
         matches.push({ offeredSkill: offered, wantedSkill: wanted, score: 100 });
-      }
-      // Substring title match
-      else if (offeredTitleNorm.includes(wantedTitleNorm) || wantedTitleNorm.includes(offeredTitleNorm)) {
+      } else if (offeredTitleNorm.includes(wantedTitleNorm) || wantedTitleNorm.includes(offeredTitleNorm)) {
         matches.push({ offeredSkill: offered, wantedSkill: wanted, score: 92 });
-      }
-      // Semantic synonym match
-      else if (areSemanticSynonyms(offered.title, wanted.title)) {
+      } else if (areSemanticSynonyms(offered.title, wanted.title)) {
         matches.push({ offeredSkill: offered, wantedSkill: wanted, score: 85 });
-      }
-      // Category tag match
-      else if (offeredCatNorm && wantedCatNorm && offeredCatNorm === wantedCatNorm) {
+      } else if (offeredCatNorm && wantedCatNorm && offeredCatNorm === wantedCatNorm) {
         matches.push({ offeredSkill: offered, wantedSkill: wanted, score: 80 });
       }
     }
   }
 
-  // Sort by highest match score
   return matches.sort((a, b) => b.score - a.score);
 }
 
 export function findTwoSidedMatches(currentUser, allUsers) {
-  if (!currentUser || !currentUser.skillsOffered || !currentUser.skillsWanted) {
-    return [];
-  }
+  if (!currentUser || !currentUser.skillsOffered || !currentUser.skillsWanted) return [];
 
   const matches = [];
 
   for (const candidate of allUsers) {
-    // Cannot match with oneself
-    if (candidate._id.toString() === currentUser._id.toString()) {
-      continue;
-    }
-
-    if (!candidate.skillsOffered || !candidate.skillsWanted) {
-      continue;
-    }
+    if (candidate._id.toString() === currentUser._id.toString()) continue;
+    if (!candidate.skillsOffered || !candidate.skillsWanted) continue;
 
     const reciprocalOfferAtoB = findMatchingSkills(currentUser.skillsOffered, candidate.skillsWanted);
     const reciprocalOfferBtoA = findMatchingSkills(candidate.skillsOffered, currentUser.skillsWanted);
@@ -118,103 +102,70 @@ export function findTwoSidedMatches(currentUser, allUsers) {
   return matches.sort((a, b) => b.matchPercentage - a.matchPercentage);
 }
 
-export function findMultiPartyCycles(currentUser, allUsers) {
-  if (!currentUser || !currentUser.skillsOffered || !currentUser.skillsWanted) {
-    return [];
-  }
+/**
+ * General Recursive N-Party DFS Cycle Finder (3 <= N <= N_max)
+ */
+export function findMultiPartyCycles(currentUser, allUsers, maxCycleLength = 4) {
+  if (!currentUser || !currentUser.skillsOffered || !currentUser.skillsWanted) return [];
 
   const cycles = [];
-  const currentId = currentUser._id.toString();
+  const startId = currentUser._id.toString();
 
-  // Helper to check match score between userX and userY
   function getBestMatch(userX, userY) {
     const matches = findMatchingSkills(userX.skillsOffered, userY.skillsWanted);
     return matches.length > 0 ? matches[0] : null;
   }
 
-  // DFS cycle search
-  // Users available for loops (excluding currentUser who is our anchor)
-  const candidateUsers = allUsers.filter(u => u._id.toString() !== currentId);
+  // Recursive DFS traversal
+  function searchDFS(currentNode, currentPath, legsSoFar) {
+    if (currentPath.length >= 3) {
+      // Check if current node can loop back to start user
+      const closingMatch = getBestMatch(currentNode, currentUser);
+      if (closingMatch) {
+        const fullLegs = [
+          ...legsSoFar,
+          {
+            fromUser: { _id: currentNode._id.toString(), name: currentNode.name, neighborhood: currentNode.neighborhood },
+            toUser: { _id: currentUser._id.toString(), name: currentUser.name, neighborhood: currentUser.neighborhood },
+            skill: closingMatch.offeredSkill,
+            score: closingMatch.score
+          }
+        ];
 
-  // 1. Find Elena -> B
-  for (const userB of candidateUsers) {
-    const matchAtoB = getBestMatch(currentUser, userB);
-    if (!matchAtoB) continue;
+        const bottleneckScore = Math.min(...fullLegs.map(l => l.score));
 
-    // 2. Find B -> C
-    const candidateUsersC = candidateUsers.filter(u => u._id.toString() !== userB._id.toString());
-    for (const userC of candidateUsersC) {
-      const matchBtoC = getBestMatch(userB, userC);
-      if (!matchBtoC) continue;
-
-      // Check if C -> A finishes a 3-way cycle
-      const matchCtoA = getBestMatch(userC, currentUser);
-      if (matchCtoA) {
-        const score = Math.min(matchAtoB.score, matchBtoC.score, matchCtoA.score);
         cycles.push({
-          cycleType: 'THREE_PARTY_CYCLE',
-          legs: [
-            {
-              fromUser: { _id: currentUser._id.toString(), name: currentUser.name, neighborhood: currentUser.neighborhood },
-              toUser: { _id: userB._id.toString(), name: userB.name, neighborhood: userB.neighborhood },
-              skill: matchAtoB.offeredSkill
-            },
-            {
-              fromUser: { _id: userB._id.toString(), name: userB.name, neighborhood: userB.neighborhood },
-              toUser: { _id: userC._id.toString(), name: userC.name, neighborhood: userC.neighborhood },
-              skill: matchBtoC.offeredSkill
-            },
-            {
-              fromUser: { _id: userC._id.toString(), name: userC.name, neighborhood: userC.neighborhood },
-              toUser: { _id: currentUser._id.toString(), name: currentUser.name, neighborhood: currentUser.neighborhood },
-              skill: matchCtoA.offeredSkill
-            }
-          ],
-          matchPercentage: score
+          cycleType: fullLegs.length === 3 ? 'THREE_PARTY_CYCLE' : `${fullLegs.length}_PARTY_CYCLE`,
+          cycleLength: fullLegs.length,
+          legs: fullLegs,
+          matchPercentage: bottleneckScore
         });
       }
+    }
 
-      // 3. Find C -> D (for 4-way cycles)
-      const candidateUsersD = candidateUsersC.filter(u => u._id.toString() !== userC._id.toString());
-      for (const userD of candidateUsersD) {
-        const matchCtoD = getBestMatch(userC, userD);
-        if (!matchCtoD) continue;
+    if (currentPath.length >= maxCycleLength) return;
 
-        // Check if D -> A finishes a 4-way cycle
-        const matchDtoA = getBestMatch(userD, currentUser);
-        if (matchDtoA) {
-          const score = Math.min(matchAtoB.score, matchBtoC.score, matchCtoD.score, matchDtoA.score);
-          cycles.push({
-            cycleType: 'FOUR_PARTY_CYCLE',
-            legs: [
-              {
-                fromUser: { _id: currentUser._id.toString(), name: currentUser.name, neighborhood: currentUser.neighborhood },
-                toUser: { _id: userB._id.toString(), name: userB.name, neighborhood: userB.neighborhood },
-                skill: matchAtoB.offeredSkill
-              },
-              {
-                fromUser: { _id: userB._id.toString(), name: userB.name, neighborhood: userB.neighborhood },
-                toUser: { _id: userC._id.toString(), name: userC.name, neighborhood: userC.neighborhood },
-                skill: matchBtoC.offeredSkill
-              },
-              {
-                fromUser: { _id: userC._id.toString(), name: userC.name, neighborhood: userC.neighborhood },
-                toUser: { _id: userD._id.toString(), name: userD.name, neighborhood: userD.neighborhood },
-                skill: matchCtoD.offeredSkill
-              },
-              {
-                fromUser: { _id: userD._id.toString(), name: userD.name, neighborhood: userD.neighborhood },
-                toUser: { _id: currentUser._id.toString(), name: currentUser.name, neighborhood: currentUser.neighborhood },
-                skill: matchDtoA.offeredSkill
-              }
-            ],
-            matchPercentage: score
-          });
-        }
+    for (const candidate of allUsers) {
+      const candidateId = candidate._id.toString();
+      // Avoid revisiting nodes in current path or start node
+      if (currentPath.some(u => u._id.toString() === candidateId) || candidateId === startId) continue;
+
+      const matchNext = getBestMatch(currentNode, candidate);
+      if (matchNext) {
+        const nextLeg = {
+          fromUser: { _id: currentNode._id.toString(), name: currentNode.name, neighborhood: currentNode.neighborhood },
+          toUser: { _id: candidate._id.toString(), name: candidate.name, neighborhood: candidate.neighborhood },
+          skill: matchNext.offeredSkill,
+          score: matchNext.score
+        };
+
+        searchDFS(candidate, [...currentPath, candidate], [...legsSoFar, nextLeg]);
       }
     }
   }
 
-  // Sort cycles by highest match score
+  searchDFS(currentUser, [currentUser], []);
+
+  // Sort by highest bottleneck match score
   return cycles.sort((a, b) => b.matchPercentage - a.matchPercentage);
 }

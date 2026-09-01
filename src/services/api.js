@@ -39,6 +39,7 @@ async function request(endpoint, options = {}, retries = 2) {
 }
 
 export const api = {
+  healthCheck: () => request('/health'),
   getFirebaseConfig: () => request('/config/firebase'),
   syncAuth: (userData) => request('/auth/sync', { method: 'POST', body: JSON.stringify(userData) }),
   getMe: () => request('/users/me'),
@@ -72,5 +73,14 @@ export const api = {
   
   // Safe Zones & AI Trade Agenda Helper
   getSafeZones: (neighborhood) => request(`/safe-zones/${encodeURIComponent(neighborhood)}`),
-  getAiAgenda: (skillOffered, skillRequested) => request('/ai/suggest-agenda', { method: 'POST', body: JSON.stringify({ skillOffered, skillRequested }) })
+  getAiAgenda: (skillOffered, skillRequested) => request('/ai/suggest-agenda', { method: 'POST', body: JSON.stringify({ skillOffered, skillRequested }) }),
+
+  // 3 Pathways: Online Platforms Hub & AI Storytelling Tutor
+  getPlatformCourses: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/learn/platforms${query ? `?${query}` : ''}`);
+  },
+  bookmarkCourse: (courseId) => request('/learn/platforms/bookmark', { method: 'POST', body: JSON.stringify({ courseId }) }),
+  getStoryModules: () => request('/learn/stories'),
+  generateStoryChapter: (payload) => request('/learn/stories/generate', { method: 'POST', body: JSON.stringify(payload) })
 };

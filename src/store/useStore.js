@@ -3,7 +3,7 @@ import { api } from '../services/api';
 import { logoutUser } from '../services/firebase';
 
 export const useStore = create((set, get) => ({
-  theme: localStorage.getItem('barterly_theme') || 'light',
+  theme: 'dark',
   token: localStorage.getItem('barterly_token') || null,
   userEmail: localStorage.getItem('barterly_user_email') || null,
   userProfile: null,
@@ -18,6 +18,9 @@ export const useStore = create((set, get) => ({
   activeReviewTrade: null,
   loading: false,
   error: null,
+  rewardConfig: null,
+  triggerReward: (config) => set({ rewardConfig: config }),
+  closeReward: () => set({ rewardConfig: null }),
 
   addNotification: (notif) => {
     const id = Date.now() + Math.random().toString(36).substr(2, 4);
@@ -29,11 +32,7 @@ export const useStore = create((set, get) => ({
     notifications: state.notifications.filter(n => n.id !== id)
   })),
 
-  toggleTheme: () => {
-    const nextTheme = get().theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('barterly_theme', nextTheme);
-    set({ theme: nextTheme });
-  },
+  toggleTheme: () => {}, // Theme is permanently dark
 
   setActiveTab: (tab) => set({ activeTab: tab }),
 
@@ -66,9 +65,10 @@ export const useStore = create((set, get) => ({
     try {
       const data = await api.getMe();
       set({ userProfile: data, loading: false });
+      return true;
     } catch (err) {
-      console.warn('Failed to fetch user:', err.message);
       set({ loading: false, error: err.message });
+      return false;
     }
   },
 
@@ -115,7 +115,7 @@ export const useStore = create((set, get) => ({
         chainMatches: res.chainMatches || []
       });
     } catch (err) {
-      console.warn('Matches fetch error:', err.message);
+      // Silently ignore if profile not found during init
     }
   },
 
@@ -125,7 +125,7 @@ export const useStore = create((set, get) => ({
       const res = await api.getTrades();
       set({ trades: res.trades || [] });
     } catch (err) {
-      console.warn('Trades fetch error:', err.message);
+      // Silently ignore
     }
   },
 
@@ -135,7 +135,7 @@ export const useStore = create((set, get) => ({
       const res = await api.getSessions();
       set({ sessions: res.sessions || [] });
     } catch (err) {
-      console.warn('Sessions fetch error:', err.message);
+      // Silently ignore
     }
   },
 
@@ -210,6 +210,7 @@ export const useStore = create((set, get) => ({
       await api.submitReview(reviewData);
       set({ activeReviewTrade: null, loading: false });
       await get().fetchCurrentUser();
+      get().triggerReward({ title: 'Trade Completed! 🎉', subtitle: 'Review successfully posted', type: 'trade' });
     } catch (err) {
       set({ error: err.message, loading: false });
       throw err;
@@ -252,5 +253,91 @@ export const useStore = create((set, get) => ({
 
   openChat: (trade) => set({ activeChatTrade: trade }),
   closeChat: () => set({ activeChatTrade: null }),
-  closeReviewModal: () => set({ activeReviewTrade: null })
+  closeReviewModal: () => set({ activeReviewTrade: null }),
+
+  // ==========================================
+  // 3 PATHWAYS STATE & ACTIONS
+  // ==========================================
+  activePathway: 'trade', // 'trade' | 'platforms' | 'aistory'
+  platformCourses: [],
+  platformCategories: [],
+  platformProviders: [],
+  storyModules: [],
+  storyProgress: { xp: 0, completedModuleIds: [], badgesEarned: [] },
+
+  setActivePathway: (pathway) => set({ activePathway: pathway }),
+
+  fetchPlatformCourses: async (params = {}) => {
+    set({ loading: true });
+    try {
+      const res = await api.getPlatformCourses(params);
+      set({
+        platformCourses: res.courses || [],
+        platformCategories: res.categories || [],
+        platformProviders: res.platforms || [],
+        loading: false
+      });
+    } catch (err) {
+      console.warn('Failed to fetch platform courses:', err.message);
+      set({ loading: false, error: err.message });
+    }
+  },
+
+  toggleBookmarkCourse: async (courseId) => {
+    try {
+      const res = await api.bookmarkCourse(courseId);
+      set(state => {
+        const userProfile = state.userProfile ? { ...state.userProfile, savedCourses: res.savedCourses } : null;
+        return { userProfile };
+      });
+      get().addNotification({
+        type: 'success',
+        title: res.isBookmarked ? 'Course Bookmarked! 📚' : 'Bookmark Removed',
+        body: res.isBookmarked ? 'Saved to your learning track profile.' : 'Removed from your saved courses.'
+      });
+      if (res.isBookmarked) {
+        get().triggerReward({ title: 'Course Saved! 📚', subtitle: 'Added to your learning track', type: 'learn' });
+      }
+    } catch (err) {
+      console.warn('Bookmark error:', err.message);
+    }
+  },
+
+  fetchStoryModules: async () => {
+    if (!get().token) return;
+    try {
+      const res = await api.getStoryModules();
+      set({
+        storyModules: res.modules || [],
+        storyProgress: res.userProgress || { xp: 0, completedModuleIds: [], badgesEarned: [] }
+      });
+    } catch (err) {
+      console.warn('Story modules fetch error:', err.message);
+    }
+  },
+
+  interactStory: async (payload) => {
+    set({ loading: true });
+    try {
+      const res = await api.generateStoryChapter(payload);
+      set(state => ({
+        storyProgress: res.userProgress || state.storyProgress,
+        loading: false
+      }));
+
+      if (res.newBadge) {
+        get().addNotification({
+          type: 'success',
+          title: 'New Story Badge Earned! 🏆',
+          body: `Congratulations! You unlocked: ${res.newBadge}`
+        });
+        get().triggerReward({ title: 'Badge Unlocked! 🏆', subtitle: res.newBadge, type: 'badge' });
+      }
+
+      return res;
+    } catch (err) {
+      set({ loading: false, error: err.message });
+      throw err;
+    }
+  }
 }));

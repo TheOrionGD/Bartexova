@@ -5,34 +5,27 @@
 [![License](https://img.shields.io/badge/License-MIT-purple?style=flat-square)](PRIVACY_POLICY.md)
 [![Size](https://img.shields.io/badge/APK%20Size-11.5%20MB-blue?style=flat-square)](#-release-assets--checksums)
 
-We are thrilled to announce the official release of **Barterly v2.0.0 for Android** (`com.barterly.app`). Barterly is a mobile-first, peer-to-peer skill trading platform where talent is currency. Swap skills 1-on-1, earn time credits, and build verified peer endorsements without money.
+We are thrilled to announce the official release of **Barterly v2.0.0 for Android** (`com.barterly.app`). Barterly is a mobile-first 3-Pathway skill empowerment platform. Swap skills 1-on-1, discover curated courses from Coursera & HP LIFE, and learn through interactive AI storytelling tutor quests—without financial barriers.
 
 ---
 
-## ✨ What's New in v2.0.0
+## ✨ What's New in v2.0.0 — 3 Pathways Ecosystem
 
-### 🔄 Reciprocal Skill Matching Engine
-- Algorithmically connects nearby members based on mutual skill needs (e.g., *React Coding for Spanish Lessons*).
-- Integrated neighborhood GPS verification (`isAndroidDevice: true`) for hyper-local community bartering.
+### 🔄 Pathway 1: Skill Trade (Peer Barter Marketplace)
+- **Reciprocal Match Engine:** Algorithmically connects nearby members across **20 skill categories** (Tech, AI/ML, Design, Music, Languages, Culinary, Business, Trades, etc.).
+- **Neighborhood Verification & Time Credits:** Hyper-local GPS verification (`isAndroidDevice: true`) and automatic **+1.0 Time Credit** allocation per completed trade.
 
-### ⏳ Time-Banking Ledger
-- Automatic credit allocation: Members earn **+1.0 Time Credit** upon completing a trade session.
-- Real-time immutable transaction ledger tracking earned and redeemed credits.
+### 🎓 Pathway 2: Skill Learn (Online Platforms Hub)
+- **Curated Course Aggregator:** Search & discover top-rated courses from **Coursera**, **Great Learning**, **HP LIFE**, **Udemy**, **edX**, **freeCodeCamp**, and **Khan Academy**.
+- **Level Filters & Bookmarking:** Filter by domain or pricing (Free Audit options) and bookmark courses directly to your profile's saved learning track.
 
-### 🔒 Dual Post-Trade Feedback System
-- **Step 1: Private Safety Audit (Required):** Confidential operational feedback (punctuality, skill delivery, safety checklist) sent directly to safety moderators.
-- **Step 2: Public Skill Endorsement (Optional):** Public 1–5 star rating score, single-tap skill tags (`Clear Explainer`, `Technical Pro`, `Super Patient`), written testimonials, and profile visibility controls.
+### 📖 Pathway 3: Skill Learn (AI Storytelling Tutor)
+- **Interactive Story Quests:** Pick featured skill adventures (*Python Code Investigator*, *Startup Pitch Negotiator*) or type any custom topic to generate an AI storytelling quest.
+- **Branching Decisions & Concept Cards:** Real-world choices with instant feedback, concept takeaway cheat sheets, chapter quizzes, XP progress, and profile completion badges.
 
-### 🛡️ Verified Community Member Badge
-- Systemic platform accreditation automatically awarded when achieving:
-  - **≥ 5** completed trade sessions
-  - **≥ 4.5** average public endorsement rating
-  - **≥ 90%** message response rate
-  - Identity & Email verification
-
-### 📱 Native Android Runtime & FCM Push Notifications
-- Native Android build powered by **Capacitor 7** (`com.barterly.app`).
-- Full Firebase Cloud Messaging (FCM) integration for instant trade requests and session reminders.
+### 🔒 Dual Post-Trade Feedback & Verified Badge
+- **Step 1: Private Safety Audit (Required)** & **Step 2: Public Skill Endorsement (Optional)** with single-tap skill tags.
+- **Verified Member Badge** awarded automatically upon achieving ≥5 sessions, ≥4.5 rating, and identity verification.
 
 ---
 
