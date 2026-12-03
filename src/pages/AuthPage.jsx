@@ -101,7 +101,7 @@ export default function AuthPage({ onAuthSuccess }) {
       return;
     }
     if (isDisposableEmail(email)) {
-      setError('Disposable / temporary email addresses are not permitted on Barterly.');
+      setError('Disposable / temporary email addresses are not permitted on Bartexova.');
       return;
     }
     if (!password || password.length < 6) {
@@ -200,7 +200,7 @@ export default function AuthPage({ onAuthSuccess }) {
       await syncUserProfile({
         firebaseUid,
         name,
-        email: email || `${firebaseUid}@barterly.org`,
+        email: email || `${firebaseUid}@bartexova.org`,
         neighborhood,
         bio,
         skillsOffered,
@@ -370,10 +370,10 @@ export default function AuthPage({ onAuthSuccess }) {
               </button>
             </form>
 
-            {/* THE BARTERLY ECOSYSTEM SHOWCASE CARD */}
+            {/* THE BARTEXOVA ECOSYSTEM SHOWCASE CARD */}
             <div className="mt-8 pt-6 border-t border-amber-500/20 bg-[#0e171b]/60 rounded-2xl p-4 border border-amber-500/10">
               <h3 className="text-[11px] font-black uppercase tracking-widest text-amber-300 text-center mb-4">
-                THE BARTERLY ECOSYSTEM
+                THE BARTEXOVA ECOSYSTEM
               </h3>
 
               <div className="grid grid-cols-3 gap-2 text-center">

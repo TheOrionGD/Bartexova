@@ -1,5 +1,5 @@
 /**
- * Barterly Spatial Meeting-Zone Risk Evaluator Engine
+ * Bartexova Spatial Meeting-Zone Risk Evaluator Engine
  * 
  * Replaces simple rule-based tags with a multi-feature spatial risk evaluation function:
  * 
@@ -128,7 +128,7 @@ out center 8;`;
       }
     }
   } catch (err) {
-    console.warn(`[Barterly SafeZones] Spatial API fallback (${err.message})`);
+    console.warn(`[Bartexova SafeZones] Spatial API fallback (${err.message})`);
   }
 
   return [];

@@ -1,16 +1,16 @@
 @echo off
-TITLE Barterly Launcher
+TITLE Bartexova Launcher
 
 echo =========================================
-echo Starting Barterly System...
+echo Starting Bartexova System...
 echo =========================================
 echo.
 
 echo Launching Backend Server in a new window...
-start "Barterly Backend API" cmd /k "npm run server"
+start "Bartexova Backend API" cmd /k "npm run server"
 
 echo Launching Frontend Dev Server in a new window...
-start "Barterly Frontend UI" cmd /k "npm run dev"
+start "Bartexova Frontend UI" cmd /k "npm run dev"
 
 echo.
 echo Both servers have been launched in separate terminal windows!

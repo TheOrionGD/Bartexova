@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import barterlyIcon from '../assets/barterly-icon.png';
+import bartexovaIcon from '../assets/bartexova-icon.png';
 import { api } from '../services/api';
 import { 
   ArrowRight, Repeat, Sparkles, Shield, MapPin, Star, Award, Lock, Eye, 
@@ -91,7 +91,7 @@ const TESTIMONIALS = [
   {
     name: 'Michael T.',
     role: 'Learned Guitar',
-    quote: "Barterly's community is incredible. The UI is gorgeous and the matching system actually works.",
+    quote: "Bartexova's community is incredible. The UI is gorgeous and the matching system actually works.",
     rating: 5
   }
 ];
@@ -126,7 +126,7 @@ export default function LandingPage({ onGetStarted }) {
     const t = setTimeout(() => setVisible(true), 60);
     
     // Fetch real live browse data from API only if logged in
-    const token = localStorage.getItem('barterly_token');
+    const token = localStorage.getItem('bartexova_token');
     if (token) {
       api.getBrowse()
         .then(res => {
@@ -136,7 +136,7 @@ export default function LandingPage({ onGetStarted }) {
         })
         .catch((err) => {
           if (err.message?.toLowerCase().includes('unauthorized')) {
-            localStorage.removeItem('barterly_token');
+            localStorage.removeItem('bartexova_token');
           }
         });
     }
@@ -158,14 +158,14 @@ export default function LandingPage({ onGetStarted }) {
 
         <ScrollReveal className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 text-white/90 text-xs font-label font-semibold mb-8 shadow-xl animate-pulse">
           <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>⚡ Built For You Only on Android (com.barterly.app)</span>
+          <span>⚡ Built For You Only on Android (com.bartexova.app)</span>
         </ScrollReveal>
 
         <ScrollReveal className="relative mb-6 animate-float stagger-1">
           <div className="absolute inset-0 bg-white/20 blur-xl rounded-full animate-pulse-glow" />
           <img
-            src={barterlyIcon}
-            alt="Barterly App Icon"
+            src={bartexovaIcon}
+            alt="Bartexova App Icon"
             className="w-24 h-24 rounded-3xl shadow-[0_8px_30px_rgba(0,0,0,0.5)] mx-auto border-2 border-white/30 relative z-10"
           />
         </ScrollReveal>
@@ -204,7 +204,7 @@ export default function LandingPage({ onGetStarted }) {
         </ScrollReveal>
 
         <ScrollReveal staggerDelay="stagger-4" className="mt-8 z-10">
-          <p className="text-white/60 text-xs font-body tracking-wider uppercase">Package: com.barterly.app • 100% Free • Verified Community</p>
+          <p className="text-white/60 text-xs font-body tracking-wider uppercase">Package: com.bartexova.app • 100% Free • Verified Community</p>
         </ScrollReveal>
 
         <svg className="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 60" preserveAspectRatio="none">
@@ -212,11 +212,11 @@ export default function LandingPage({ onGetStarted }) {
         </svg>
       </section>
 
-      {/* WHY BARTERLY (FEATURES) */}
+      {/* WHY BARTEXOVA (FEATURES) */}
       <section className="px-6 py-20 max-w-5xl mx-auto w-full">
         <ScrollReveal className="text-center mb-14">
           <span className="text-xs font-label uppercase font-bold tracking-widest text-[#b60100] bg-red-100 dark:bg-red-900/30 dark:text-red-300 px-4 py-1.5 rounded-full border border-red-200 dark:border-red-800">
-            Why Barterly?
+            Why Bartexova?
           </span>
           <h2 className="font-headline font-extrabold text-3xl text-slate-900 dark:text-white mt-4">
             A New Way To Learn & Grow
@@ -319,7 +319,7 @@ export default function LandingPage({ onGetStarted }) {
               Real Community Skill Listings
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 font-body mt-3 max-w-lg mx-auto">
-              Active members offering and requesting skills on Barterly right now in your neighborhood.
+              Active members offering and requesting skills on Bartexova right now in your neighborhood.
             </p>
           </ScrollReveal>
 
@@ -392,7 +392,7 @@ export default function LandingPage({ onGetStarted }) {
               </div>
               <h2 className="font-headline font-extrabold text-3xl text-white">Your Privacy is 100% Protected</h2>
               <p className="text-sm text-slate-300 font-body mt-2 max-w-lg leading-relaxed">
-                We believe trust is built on transparency. Official governance details for <strong className="text-white font-mono bg-white/10 px-1.5 py-0.5 rounded">com.barterly.app</strong>.
+                We believe trust is built on transparency. Official governance details for <strong className="text-white font-mono bg-white/10 px-1.5 py-0.5 rounded">com.bartexova.app</strong>.
               </p>
             </div>
 
@@ -425,7 +425,7 @@ export default function LandingPage({ onGetStarted }) {
               <Mail className="w-5 h-5 text-amber-400 shrink-0" />
               <span className="text-slate-300 font-body">Official Contact Email: <strong className="text-white font-mono selection:bg-amber-400 selection:text-slate-900">hello.theoriongd@gmail.com</strong></span>
             </div>
-            <span className="text-xs font-mono bg-slate-900 text-slate-400 px-3 py-1.5 rounded-lg border border-slate-700 font-medium">App ID: com.barterly.app</span>
+            <span className="text-xs font-mono bg-slate-900 text-slate-400 px-3 py-1.5 rounded-lg border border-slate-700 font-medium">App ID: com.bartexova.app</span>
           </div>
         </ScrollReveal>
       </section>
@@ -437,7 +437,7 @@ export default function LandingPage({ onGetStarted }) {
           
           <h3 className="font-headline font-extrabold text-3xl sm:text-4xl relative z-10">Ready to trade skills?</h3>
           <p className="text-slate-300 dark:text-red-100 text-base font-body max-w-sm mx-auto relative z-10">
-            Join thousands of verified learners exchanging knowledge daily on Barterly.
+            Join thousands of verified learners exchanging knowledge daily on Bartexova.
           </p>
           
           <button
@@ -461,8 +461,8 @@ export default function LandingPage({ onGetStarted }) {
                   <Shield className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                 </div>
                 <div>
-                  <h3 className="font-headline font-bold text-lg text-slate-900 dark:text-white">Barterly Privacy Policy</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">Last Updated: July 31, 2026 • com.barterly.app</p>
+                  <h3 className="font-headline font-bold text-lg text-slate-900 dark:text-white">Bartexova Privacy Policy</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">Last Updated: July 31, 2026 • com.bartexova.app</p>
                 </div>
               </div>
               
@@ -476,7 +476,7 @@ export default function LandingPage({ onGetStarted }) {
 
             <div className="space-y-6 text-sm text-slate-700 dark:text-slate-300 font-body leading-relaxed pr-2">
               <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/50 text-emerald-950 dark:text-emerald-200 font-medium">
-                Welcome to <strong>Barterly</strong>. Your privacy is critically important to us. This Privacy Policy explains how we collect, use, store, and protect your personal information when you use our services.
+                Welcome to <strong>Bartexova</strong>. Your privacy is critically important to us. This Privacy Policy explains how we collect, use, store, and protect your personal information when you use our services.
               </div>
 
               <div className="space-y-3">
@@ -523,7 +523,7 @@ export default function LandingPage({ onGetStarted }) {
                   </p>
                   <p className="flex items-center gap-2">
                     <Target className="w-4 h-4 text-slate-400" />
-                    Application Package: <strong className="font-mono text-slate-900 dark:text-white bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">com.barterly.app</strong>
+                    Application Package: <strong className="font-mono text-slate-900 dark:text-white bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">com.bartexova.app</strong>
                   </p>
                 </div>
               </div>

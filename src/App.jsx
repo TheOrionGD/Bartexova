@@ -100,7 +100,7 @@ export default function App() {
 
       {/* Backend Hydration Gate Loader: hold loading screen while logged-in profile loads */}
       {token && !userProfile && loading && (
-        <LoadingScreen message="Connecting to Barterly network & loading your profile..." />
+        <LoadingScreen message="Connecting to Bartexova network & loading your profile..." />
       )}
 
       {/* Splash — always rendered initially, fades away */}
@@ -136,7 +136,7 @@ export default function App() {
           <footer className="bg-surface border-t-2 border-on-surface py-4 px-4 text-center text-xs text-secondary pb-24 sm:pb-6">
             <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 font-label font-bold text-on-surface">
-                <span>BARTERLY</span>
+                <span>BARTEXOVA</span>
               </div>
             </div>
           </footer>

@@ -1,11 +1,11 @@
-# 🚀 Barterly v2.0.0 — Official Android Release
+# 🚀 Bartexova v2.0.0 — Official Android Release
 
-[![Package](https://img.shields.io/badge/Android-com.barterly.app-emerald?style=flat-square&logo=android)](https://theoriongd.github.io/Barterly/public/release_landing.html)
+[![Package](https://img.shields.io/badge/Android-com.Bartexova.app-emerald?style=flat-square&logo=android)](https://theoriongd.github.io/Bartexova/public/release_landing.html)
 [![Release](https://img.shields.io/badge/Release-v2.0.0%20Stable-amber?style=flat-square)](android/app/release/app-release.apk)
 [![License](https://img.shields.io/badge/License-MIT-purple?style=flat-square)](PRIVACY_POLICY.md)
 [![Size](https://img.shields.io/badge/APK%20Size-11.5%20MB-blue?style=flat-square)](#-release-assets--checksums)
 
-We are thrilled to announce the official release of **Barterly v2.0.0 for Android** (`com.barterly.app`). Barterly is a mobile-first 3-Pathway skill empowerment platform. Swap skills 1-on-1, discover curated courses from Coursera & HP LIFE, and learn through interactive AI storytelling tutor quests—without financial barriers.
+We are thrilled to announce the official release of **Bartexova v2.0.0 for Android** (`com.Bartexova.app`). Bartexova is a mobile-first 3-Pathway skill empowerment platform. Swap skills 1-on-1, discover curated courses from Coursera & HP LIFE, and learn through interactive AI storytelling tutor quests—without financial barriers.
 
 ---
 
@@ -33,8 +33,8 @@ We are thrilled to announce the official release of **Barterly v2.0.0 for Androi
 
 | Asset Name | Target Platform | File Size | Cloud URL |
 | :--- | :--- | :--- | :--- |
-| [`app-release.apk`](android/app/release/app-release.apk) | Android 8.0+ | **11.5 MB** | [Direct APK Download](https://theoriongd.github.io/Barterly/public/app-release.apk) |
-| [`release_landing.html`](public/release_landing.html) | Web / Mobile | 23 KB | [Live GitHub Pages Landing Page](https://theoriongd.github.io/Barterly/public/release_landing.html) |
+| [`app-release.apk`](android/app/release/app-release.apk) | Android 8.0+ | **11.5 MB** | [Direct APK Download](https://theoriongd.github.io/Bartexova/public/app-release.apk) |
+| [`release_landing.html`](public/release_landing.html) | Web / Mobile | 23 KB | [Live GitHub Pages Landing Page](https://theoriongd.github.io/Bartexova/public/release_landing.html) |
 
 ### 🔐 SHA256 Verification Checksum
 ```text
@@ -47,13 +47,13 @@ C4DCB46A77301A8ACE90B171E8A3EB51F99EF4DE547A7CCABB35CEB633F3CF05  app-release.ap
 
 1. **Download APK**: Download [`app-release.apk`](android/app/release/app-release.apk) (11.5 MB) directly to your Android device.
 2. **Enable Unknown Sources**: When prompted by Android Settings, enable **"Allow from this source"** for your browser or file manager.
-3. **Install & Launch**: Tap **Install** to open `com.barterly.app`, register your profile, and start bartering skills!
+3. **Install & Launch**: Tap **Install** to open `com.Bartexova.app`, register your profile, and start bartering skills!
 
 ---
 
 ## 🛠️ Technical Specifications
 
-- **Package Name:** `com.barterly.app`
+- **Package Name:** `com.Bartexova.app`
 - **Minimum Android Version:** Android 8.0 (API Level 26)
 - **Target SDK Version:** Android 15 (API Level 35)
 - **Frontend Stack:** React 19, Vite 6, Tailwind CSS, Zustand, Lucide Icons

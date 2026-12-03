@@ -1,8 +1,8 @@
 const API_BASE = import.meta.env?.VITE_API_BASE || 'http://localhost:4000/api';
 
 async function request(endpoint, options = {}, retries = 2) {
-  const token = localStorage.getItem('barterly_token');
-  const userEmail = localStorage.getItem('barterly_user_email');
+  const token = localStorage.getItem('bartexova_token');
+  const userEmail = localStorage.getItem('bartexova_user_email');
 
   const headers = {
     'Content-Type': 'application/json',
@@ -30,7 +30,7 @@ async function request(endpoint, options = {}, retries = 2) {
   } catch (err) {
     // If network error (e.g. Render spin-up delay or transient mobile network reconnect), retry
     if (retries > 0 && (err.name === 'TypeError' || err.message?.includes('fetch') || err.message?.includes('NetworkError'))) {
-      console.warn(`[Barterly API] Request to ${endpoint} failed (${err.message}). Retrying... (${retries} retries left)`);
+      console.warn(`[Bartexova API] Request to ${endpoint} failed (${err.message}). Retrying... (${retries} retries left)`);
       await new Promise(res => setTimeout(res, 2500));
       return request(endpoint, options, retries - 1);
     }

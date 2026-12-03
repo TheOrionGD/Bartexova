@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore';
 import { api } from '../services/api';
 import { getGPSLocation } from '../services/location';
 import SkillBadge from '../components/SkillBadge';
-import barterlyIcon from '../assets/barterly-icon.png';
+import bartexovaIcon from '../assets/bartexova-icon.png';
 import { User, MapPin, Star, Plus, Trash2, Check, ShieldCheck, AlertTriangle, Repeat, Image, Compass, LogOut, Linkedin } from 'lucide-react';
 
 const CATEGORIES = ['Music', 'Languages', 'Fitness', 'Tech & Coding', 'Culinary', 'Design', 'Crafts & DIY', 'Gardening', 'Tutoring'];
@@ -183,8 +183,8 @@ export default function ProfilePage() {
               />
             ) : (
               <img
-                src={barterlyIcon}
-                alt="Barterly Default Avatar"
+                src={bartexovaIcon}
+                alt="Bartexova Default Avatar"
                 className="w-16 h-16 rounded-full border-2 border-primary object-cover shadow-[0_4px_16px_rgba(182,1,0,0.3)] bg-primary/10"
               />
             )}
@@ -401,7 +401,7 @@ export default function ProfilePage() {
             <div className="card-level-1 p-3 rounded border border-on-surface">
               <p className="text-[11px] text-on-surface font-body">
                 {userProfile?.linkedInId
-                  ? 'Your LinkedIn profile is linked and visible to trading partners across Barterly.'
+                  ? 'Your LinkedIn profile is linked and visible to trading partners across Bartexova.'
                   : 'Add your LinkedIn username/URL in your profile settings below to build trust with trade partners.'
                 }
               </p>
@@ -635,7 +635,7 @@ export default function ProfilePage() {
               </span>
             </h3>
             <p className="text-xs text-secondary font-body mt-0.5">
-              Verified testimonials and skill endorsements displayed on your public Barterly profile.
+              Verified testimonials and skill endorsements displayed on your public Bartexova profile.
             </p>
           </div>
         </div>
@@ -663,7 +663,7 @@ export default function ProfilePage() {
                         {r.reviewerName ? r.reviewerName.charAt(0).toUpperCase() : 'U'}
                       </div>
                       <div>
-                        <span className="font-bold text-xs text-on-surface block leading-tight">{r.reviewerName || 'Barterly Peer'}</span>
+                        <span className="font-bold text-xs text-on-surface block leading-tight">{r.reviewerName || 'Bartexova Peer'}</span>
                         {r.tradedSkillsText && (
                           <span className="text-[10px] text-secondary font-mono">
                             🔄 {r.tradedSkillsText}
@@ -721,7 +721,7 @@ export default function ProfilePage() {
 
                   <div className="flex items-center justify-between pt-2 mt-2 border-t border-gray-200/60 text-[10px] text-gray-500">
                     <span className="font-mono flex items-center gap-1 text-emerald-800 font-semibold">
-                      <ShieldCheck className="w-3 h-3 text-emerald-600" /> Verified Barterly Trade #{r.tradeId?.slice(-6) || 'TRD-VERIFIED'}
+                      <ShieldCheck className="w-3 h-3 text-emerald-600" /> Verified Bartexova Trade #{r.tradeId?.slice(-6) || 'TRD-VERIFIED'}
                     </span>
                     <span>{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'Recent Trade'}</span>
                   </div>

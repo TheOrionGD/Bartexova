@@ -125,11 +125,11 @@ let client = null;
 let dbInstance = null;
 
 export async function connectDb() {
-  const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/barterly';
-  const dbName = process.env.DB_NAME || 'barterly';
+  const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/bartexova';
+  const dbName = process.env.DB_NAME || 'bartexova';
 
   try {
-    console.log(`[Barterly DB] Attempting connection to MongoDB Atlas at: ${uri.split('@')[1] || uri}...`);
+    console.log(`[Bartexova DB] Attempting connection to MongoDB Atlas at: ${uri.split('@')[1] || uri}...`);
     client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
     await client.connect();
     dbInstance = client.db(dbName);
@@ -144,10 +144,10 @@ export async function connectDb() {
     await dbInstance.collection('trade_sessions').createIndex({ tradeId: 1 });
     await dbInstance.collection('trade_sessions').createIndex({ sessionDate: 1 });
 
-    console.log(`[Barterly DB] SUCCESS! Connected to MongoDB Atlas cluster (${dbName}) and created indexes!`);
+    console.log(`[Bartexova DB] SUCCESS! Connected to MongoDB Atlas cluster (${dbName}) and created indexes!`);
     return dbInstance;
   } catch (err) {
-    console.warn(`[Barterly DB] Could not connect to external MongoDB Atlas (${err.message}). Initializing local persistent store mode.`);
+    console.warn(`[Bartexova DB] Could not connect to external MongoDB Atlas (${err.message}). Initializing local persistent store mode.`);
     return memoryDb;
   }
 }

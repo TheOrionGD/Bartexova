@@ -52,8 +52,8 @@ export default function CalendarView() {
   };
 
   const getGoogleCalendarUrl = (session) => {
-    const title = encodeURIComponent(`Barterly Trade: ${session.trade?.offeredByA || 'Skill Exchange'}`);
-    const details = encodeURIComponent(`Skill trade session scheduled on Barterly platform.`);
+    const title = encodeURIComponent(`Bartexova Trade: ${session.trade?.offeredByA || 'Skill Exchange'}`);
+    const details = encodeURIComponent(`Skill trade session scheduled on Bartexova platform.`);
     const location = encodeURIComponent(`${userProfile?.neighborhood || 'Local Public Area'}`);
     const dt = new Date(session.sessionDate || Date.now());
     const isoStr = dt.toISOString().replace(/-|:|\.\d+/g, '');

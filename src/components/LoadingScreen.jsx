@@ -1,16 +1,16 @@
 import React from 'react';
-import barterlyIcon from '../assets/barterly-icon.png';
+import bartexovaIcon from '../assets/bartexova-icon.png';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 
-export default function LoadingScreen({ message = 'Loading Barterly application...' }) {
+export default function LoadingScreen({ message = 'Loading Bartexova application...' }) {
   return (
     <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#fafafa] dark:bg-[#212121] text-[#212121] dark:text-[#fafafa] transition-colors duration-300">
       <div className="flex flex-col items-center max-w-sm px-6 text-center space-y-6">
         {/* Animated Brand Icon */}
         <div className="relative">
           <img
-            src={barterlyIcon}
-            alt="Barterly"
+            src={bartexovaIcon}
+            alt="Bartexova"
             className="w-20 h-20 rounded-2xl shadow-lg border-2 border-[#b60100] animate-pulse"
           />
           <div className="absolute -bottom-2 -right-2 bg-[#b60100] text-white p-1.5 rounded-full shadow-md">

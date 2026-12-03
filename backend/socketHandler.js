@@ -2,13 +2,13 @@ import { getDb, ObjectId } from './db.js';
 
 export function setupSocketIO(io) {
   io.on('connection', (socket) => {
-    console.log(`[Barterly Socket] User connected: ${socket.id}`);
+    console.log(`[Bartexova Socket] User connected: ${socket.id}`);
 
     // Join room for specific trade chat
     socket.on('join_trade_room', ({ tradeId, userId }) => {
       const room = `trade_${tradeId}`;
       socket.join(room);
-      console.log(`[Barterly Socket] Socket ${socket.id} (user ${userId}) joined room ${room}`);
+      console.log(`[Bartexova Socket] Socket ${socket.id} (user ${userId}) joined room ${room}`);
     });
 
     // Handle sending message
@@ -52,7 +52,7 @@ export function setupSocketIO(io) {
         const partnerBlocked = partner?.blockedUsers || [];
 
         if (senderBlocked.includes(partnerId) || partnerBlocked.includes(senderId.toString())) {
-          console.warn(`[Barterly Socket] Message blocked due to user block relation.`);
+          console.warn(`[Bartexova Socket] Message blocked due to user block relation.`);
           return;
         }
 
@@ -62,12 +62,12 @@ export function setupSocketIO(io) {
         const room = `trade_${tradeId}`;
         io.to(room).emit('receive_message', messageDoc);
       } catch (err) {
-        console.error('[Barterly Socket] Error saving message:', err);
+        console.error('[Bartexova Socket] Error saving message:', err);
       }
     });
 
     socket.on('disconnect', () => {
-      console.log(`[Barterly Socket] User disconnected: ${socket.id}`);
+      console.log(`[Bartexova Socket] User disconnected: ${socket.id}`);
     });
   });
 }

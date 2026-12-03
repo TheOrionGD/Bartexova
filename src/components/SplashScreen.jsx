@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import barterlyIcon from '../assets/barterly-icon.png';
+import bartexovaIcon from '../assets/bartexova-icon.png';
 import { api } from '../services/api';
 import { AlertCircle, CheckCircle2, ServerCrash, RefreshCw } from 'lucide-react';
 
@@ -16,7 +16,7 @@ export default function SplashScreen({ onDone }) {
       // Start pulsing while checking
       setTimeout(() => { if (!isCancelled && phase !== 'error') setPhase('pulse'); }, 100);
       
-      setLogs(l => [...l, { msg: 'Initializing Barterly Environment...', status: 'loading' }]);
+      setLogs(l => [...l, { msg: 'Initializing Bartexova Environment...', status: 'loading' }]);
       await new Promise(r => setTimeout(r, 500));
       if (isCancelled) return;
 
@@ -69,8 +69,8 @@ export default function SplashScreen({ onDone }) {
         `}
       >
         <img
-          src={barterlyIcon}
-          alt="Barterly"
+          src={bartexovaIcon}
+          alt="Bartexova"
           className="w-28 h-28 rounded-[28px] shadow-[0_8px_40px_rgba(0,0,0,0.45)]"
           style={{
             animation: phase === 'pulse' ? 'splashIconGlow 0.9s ease-in-out infinite alternate' : 'none'

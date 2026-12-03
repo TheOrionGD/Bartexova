@@ -1,5 +1,5 @@
 /**
- * Barterly Closed-Loop Adaptive Skill Exchange Valuation & Parity Engine
+ * Bartexova Closed-Loop Adaptive Skill Exchange Valuation & Parity Engine
  * 
  * Computes dynamic relative skill valuations, exchange parity ratios,
  * and time-credit adjustments through a closed-loop multi-channel feedback control system:

@@ -1,13 +1,13 @@
 # Patent Application & Invention Disclosure Document
 **Title of Invention:** System, Method, and Computer-Readable Medium for Multi-Party Peer-to-Peer Skill Exchange Graph Matching and Asymmetric Dual-Layer Trust Verification  
-**Target Platform:** Barterly Platform  
+**Target Platform:** Bartexova Platform  
 **Document Type:** Invention Disclosure Statement & Patent Specification Draft  
 
 ---
 
 ## 1. Executive Summary & Patentability Overview
 
-This document provides a technical invention disclosure and patent draft framework for **Barterly**. It translates the underlying software components, matching algorithms, and trust mechanisms into formal patent claims and technical descriptions suitable for filing a **Provisional Patent Application (PPA)** or **Non-Provisional Patent Application (NPA)** with patent offices such as the **USPTO (United States Patent and Trademark Office)**, **WIPO (PCT)**, or regional intellectual property offices.
+This document provides a technical invention disclosure and patent draft framework for **Bartexova**. It translates the underlying software components, matching algorithms, and trust mechanisms into formal patent claims and technical descriptions suitable for filing a **Provisional Patent Application (PPA)** or **Non-Provisional Patent Application (NPA)** with patent offices such as the **USPTO (United States Patent and Trademark Office)**, **WIPO (PCT)**, or regional intellectual property offices.
 
 ### Core Patentable Technical Innovations Identified
 

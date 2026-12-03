@@ -31,7 +31,7 @@ export default function SkillLearnPlatforms() {
           ? activeCourseModal.skillsLearned.slice(0, 3).join(', ') 
           : 'core concepts';
         
-        setAiSummary(`This ${activeCourseModal.level} course from ${activeCourseModal.provider} is a top-rated choice for mastering ${activeCourseModal.category}. With a ${activeCourseModal.rating} rating from ${activeCourseModal.reviewsCount?.toLocaleString()} learners, you will spend approximately ${activeCourseModal.duration} building expertise in ${skillsText}. It is highly recommended to complete this to boost your skill-trading value on Barterly.`);
+        setAiSummary(`This ${activeCourseModal.level} course from ${activeCourseModal.provider} is a top-rated choice for mastering ${activeCourseModal.category}. With a ${activeCourseModal.rating} rating from ${activeCourseModal.reviewsCount?.toLocaleString()} learners, you will spend approximately ${activeCourseModal.duration} building expertise in ${skillsText}. It is highly recommended to complete this to boost your skill-trading value on Bartexova.`);
         setIsGeneratingAI(false);
       }, 1200);
       return () => clearTimeout(t);
@@ -290,7 +290,7 @@ export default function SkillLearnPlatforms() {
                 </div>
               </div>
 
-              {/* ✨ Barterly AI Summary */}
+              {/* ✨ Bartexova AI Summary */}
               <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 p-3 rounded-lg relative overflow-hidden">
                 <h4 className="font-label text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase mb-2 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-500" /> AI Course Insights

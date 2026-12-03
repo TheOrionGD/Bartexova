@@ -3,8 +3,8 @@ const fs = require("fs");
 
 let pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 inches
-pres.author = "Barterly Patent Architecture Team";
-pres.title = "Barterly — Patent Application Editable SmartArt Technical Figures";
+pres.author = "Bartexova Patent Architecture Team";
+pres.title = "Bartexova — Patent Application Editable SmartArt Technical Figures";
 
 // Color Palette
 const BG_BEIGE = "F5F2EB";     // Warm beige background
@@ -45,7 +45,7 @@ function createSlide(title, subtitle) {
   }
 
   // Footer
-  slide.addText("Barterly Platform — Patent Application Technical Figures & Architecture", {
+  slide.addText("Bartexova Platform — Patent Application Technical Figures & Architecture", {
     x: 0.6, y: 7.0, w: 8.0, h: 0.3,
     fontFace: FONT_BODY, fontSize: 10, color: TEXT_MUTED, margin: 0
   });
@@ -54,17 +54,17 @@ function createSlide(title, subtitle) {
 }
 
 /* =========================================================================
-   FIG 1 — Overall Barterly Platform System Architecture (Hierarchy)
+   FIG 1 — Overall Bartexova Platform System Architecture (Hierarchy)
    ========================================================================= */
 function buildFig1() {
-  let s = createSlide("FIG. 1 — Overall Barterly System Architecture", "Decoupled P2P Skill Matching, Asymmetric Trust & Real-Time Engine");
+  let s = createSlide("FIG. 1 — Overall Bartexova System Architecture", "Decoupled P2P Skill Matching, Asymmetric Trust & Real-Time Engine");
 
   // Root Box
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, {
     x: 4.4, y: 1.3, w: 4.5, h: 0.65, rectRadius: 0.1,
     fill: { color: PRIMARY_AMBER }, line: { color: TEXT_WHITE, width: 1.5 }, shadow: softShadow()
   });
-  s.addText("Barterly Peer-to-Peer Ecosystem", {
+  s.addText("Bartexova Peer-to-Peer Ecosystem", {
     x: 4.4, y: 1.3, w: 4.5, h: 0.65,
     fontFace: FONT_TITLE, fontSize: 16, bold: true, color: TEXT_DARK, align: "center", valign: "middle"
   });
@@ -502,7 +502,7 @@ function buildFig7() {
     x: 4.4, y: 1.3, w: 4.5, h: 0.65, rectRadius: 0.1,
     fill: { color: PRIMARY_AMBER }, line: { color: TEXT_WHITE, width: 1.5 }, shadow: softShadow()
   });
-  s.addText("Barterly Data Persistence & Storage Layer", {
+  s.addText("Bartexova Data Persistence & Storage Layer", {
     x: 4.4, y: 1.3, w: 4.5, h: 0.65,
     fontFace: FONT_TITLE, fontSize: 15, bold: true, color: TEXT_DARK, align: "center", valign: "middle"
   });
@@ -706,9 +706,9 @@ buildFig8();
 buildFig9();
 
 // Save presentation
-const outputPath = "Barterly_Patent_Figures_SmartArt  -  Repaired.pptx";
+const outputPath = "Bartexova_Patent_Figures_SmartArt  -  Repaired.pptx";
 pres.writeFile({ fileName: outputPath }).then((fileName) => {
-  console.log(`Successfully generated editable SmartArt PPTX presentation for Barterly Patent at: ${fileName}`);
+  console.log(`Successfully generated editable SmartArt PPTX presentation for Bartexova Patent at: ${fileName}`);
 }).catch((err) => {
   console.error("Error generating presentation:", err);
 });

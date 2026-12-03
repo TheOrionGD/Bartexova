@@ -13,11 +13,11 @@ const templateRaw = serverJsContent.split('function generateOtpHtmlTemplate(reci
 const generateOtpHtmlTemplate = new Function('recipientName', 'otp', `return \`${templateRaw}\`;`);
 
 async function sendSample() {
-  const mailSubject = 'Your Barterly Verification OTP Code';
-  const mailText = `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is: ${otp}\n\nThanks,\nBarterly Team`;
+  const mailSubject = 'Your Bartexova Verification OTP Code';
+  const mailText = `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is: ${otp}\n\nThanks,\nBartexova Team`;
   const mailHtml = generateOtpHtmlTemplate(recipientName, otp);
-  const fromEmail = process.env.SMTP_USER || 'no-reply@barterly.org';
-  const fromName = 'Barterly Team';
+  const fromEmail = process.env.SMTP_USER || 'no-reply@bartexova.org';
+  const fromName = 'Bartexova Team';
 
   if (process.env.BREVO_API_KEY) {
     try {

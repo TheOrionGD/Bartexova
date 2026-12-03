@@ -5,7 +5,7 @@ import path from 'path';
 let firebaseAdminInitialized = false;
 
 // Initialize Firebase Admin SDK from JSON file or process.env
-const serviceAccountPath = path.resolve(process.cwd(), 'keys', 'barterly-2026-firebase-adminsdk-fbsvc-61883b1fe7.json');
+const serviceAccountPath = path.resolve(process.cwd(), 'keys', 'bartexova-2026-firebase-adminsdk-fbsvc-61883b1fe7.json');
 
 if (fs.existsSync(serviceAccountPath)) {
   try {
@@ -14,9 +14,9 @@ if (fs.existsSync(serviceAccountPath)) {
       credential: admin.credential.cert(serviceAccount)
     });
     firebaseAdminInitialized = true;
-    console.log('[Barterly Auth] Firebase Admin SDK initialized successfully from service account file');
+    console.log('[Bartexova Auth] Firebase Admin SDK initialized successfully from service account file');
   } catch (err) {
-    console.warn('[Barterly Auth] Error initializing Firebase Admin from JSON file:', err.message);
+    console.warn('[Bartexova Auth] Error initializing Firebase Admin from JSON file:', err.message);
   }
 } else if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
   try {
@@ -29,9 +29,9 @@ if (fs.existsSync(serviceAccountPath)) {
       credential: admin.credential.cert(serviceAccount)
     });
     firebaseAdminInitialized = true;
-    console.log('[Barterly Auth] Firebase Admin SDK initialized from FIREBASE_SERVICE_ACCOUNT_KEY env');
+    console.log('[Bartexova Auth] Firebase Admin SDK initialized from FIREBASE_SERVICE_ACCOUNT_KEY env');
   } catch (err) {
-    console.warn('[Barterly Auth] Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', err.message);
+    console.warn('[Bartexova Auth] Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', err.message);
   }
 }
 
@@ -69,7 +69,7 @@ export async function verifyAuthToken(req, reply) {
       } else {
         req.user = {
           firebaseUid: token,
-          email: req.headers['x-user-email'] || `${token}@barterly.local`
+          email: req.headers['x-user-email'] || `${token}@bartexova.local`
         };
       }
     }
@@ -87,13 +87,13 @@ export async function verifyAuthToken(req, reply) {
       } else {
         req.user = {
           firebaseUid: token,
-          email: req.headers['x-user-email'] || `${token}@barterly.local`
+          email: req.headers['x-user-email'] || `${token}@bartexova.local`
         };
       }
     } catch {
       req.user = {
         firebaseUid: token,
-        email: req.headers['x-user-email'] || `${token}@barterly.local`
+        email: req.headers['x-user-email'] || `${token}@bartexova.local`
       };
     }
   }

@@ -4,8 +4,8 @@ import { logoutUser } from '../services/firebase';
 
 export const useStore = create((set, get) => ({
   theme: 'dark',
-  token: localStorage.getItem('barterly_token') || null,
-  userEmail: localStorage.getItem('barterly_user_email') || null,
+  token: localStorage.getItem('bartexova_token') || null,
+  userEmail: localStorage.getItem('bartexova_user_email') || null,
   userProfile: null,
   notifications: [],
   activeTab: 'browse',
@@ -37,15 +37,15 @@ export const useStore = create((set, get) => ({
   setActiveTab: (tab) => set({ activeTab: tab }),
 
   setAuthToken: (token, userEmail) => {
-    localStorage.setItem('barterly_token', token);
-    if (userEmail) localStorage.setItem('barterly_user_email', userEmail);
+    localStorage.setItem('bartexova_token', token);
+    if (userEmail) localStorage.setItem('bartexova_user_email', userEmail);
     set({ token, userEmail });
   },
 
   logout: () => {
     logoutUser().catch(err => console.warn('Firebase logout warning:', err));
-    localStorage.removeItem('barterly_token');
-    localStorage.removeItem('barterly_user_email');
+    localStorage.removeItem('bartexova_token');
+    localStorage.removeItem('bartexova_user_email');
     set({
       token: null,
       userEmail: null,

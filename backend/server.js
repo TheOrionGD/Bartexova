@@ -60,7 +60,7 @@ setupSocketIO(io);
 
 // Health-check — Render and uptime monitors hit GET / to verify the service is alive
 fastify.get('/', async (_req, reply) => {
-  reply.send({ status: 'ok', service: 'Barterly API' });
+  reply.send({ status: 'ok', service: 'Bartexova API' });
 });
 
 // Helper for MongoDB ObjectId or String query
@@ -83,10 +83,10 @@ async function sendPushNotification(userId, title, body, customData = {}) {
   const db = getDb();
   const targetUser = await db.collection('users').findOne(idQuery(userId));
   if (!targetUser || !targetUser.fcmToken) {
-    console.log(`[Barterly FCM Push] Skipped send to User ${userId} (No FCM token registered)`);
+    console.log(`[Bartexova FCM Push] Skipped send to User ${userId} (No FCM token registered)`);
     return null;
   }
-  console.log(`[Barterly FCM Push] Dispatching Notification to User ${targetUser.name || userId} [Token: ${targetUser.fcmToken}]: "${title}" - ${body}`);
+  console.log(`[Bartexova FCM Push] Dispatching Notification to User ${targetUser.name || userId} [Token: ${targetUser.fcmToken}]: "${title}" - ${body}`);
 
   try {
     if (admin.apps && admin.apps.length > 0) {
@@ -101,14 +101,14 @@ async function sendPushNotification(userId, title, body, customData = {}) {
         }
       };
       const response = await admin.messaging().send(message);
-      console.log(`[Barterly FCM Push] SUCCESS: Real FCM Push message sent! Message ID: ${response}`);
+      console.log(`[Bartexova FCM Push] SUCCESS: Real FCM Push message sent! Message ID: ${response}`);
       return { success: true, messageId: response, fcmToken: targetUser.fcmToken };
     } else {
-      console.log(`[Barterly FCM Push] Firebase Admin app not initialized. Logged payload for mock mode.`);
+      console.log(`[Bartexova FCM Push] Firebase Admin app not initialized. Logged payload for mock mode.`);
       return { success: true, mock: true, fcmToken: targetUser.fcmToken };
     }
   } catch (err) {
-    console.warn(`[Barterly FCM Push] Error delivering FCM push via Firebase Admin: ${err.message}`);
+    console.warn(`[Bartexova FCM Push] Error delivering FCM push via Firebase Admin: ${err.message}`);
     return { success: false, error: err.message, fcmToken: targetUser.fcmToken };
   }
 }
@@ -120,8 +120,8 @@ fastify.post('/api/notifications/test-push', { preHandler: verifyAuthToken }, as
   if (!currentUser) return reply.status(404).send({ error: 'User profile not found' });
 
   const targetFcmToken = req.body?.fcmToken || currentUser.fcmToken;
-  const title = req.body?.title || '🔔 Barterly Test Push Notification';
-  const body = req.body?.body || 'Tap to wake Barterly from background and trigger socket reconnection!';
+  const title = req.body?.title || '🔔 Bartexova Test Push Notification';
+  const body = req.body?.body || 'Tap to wake Bartexova from background and trigger socket reconnection!';
 
   if (!targetFcmToken) {
     return reply.status(400).send({
@@ -137,7 +137,7 @@ fastify.post('/api/notifications/test-push', { preHandler: verifyAuthToken }, as
         data: { title, body, type: 'test_push', timestamp: new Date().toISOString() }
       };
       const messageId = await admin.messaging().send(message);
-      console.log(`[Barterly FCM Push] Test push sent successfully to token ${targetFcmToken}, Message ID: ${messageId}`);
+      console.log(`[Bartexova FCM Push] Test push sent successfully to token ${targetFcmToken}, Message ID: ${messageId}`);
       return { success: true, messageId, fcmToken: targetFcmToken, title, body };
     } else {
       return reply.status(400).send({ error: 'Firebase Admin SDK is not initialized. Ensure service account JSON exists.' });
@@ -149,16 +149,16 @@ fastify.post('/api/notifications/test-push', { preHandler: verifyAuthToken }, as
 
 // Health check endpoint
 fastify.get('/api/health', async () => {
-  return { status: 'ok', service: 'Barterly Standalone Backend', phase: 'Phase 2 - Scheduling & Reputation', timestamp: new Date() };
+  return { status: 'ok', service: 'Bartexova Standalone Backend', phase: 'Phase 2 - Scheduling & Reputation', timestamp: new Date() };
 });
 
 // Config endpoint for Firebase client initialization
 fastify.get('/api/config/firebase', async () => {
   return {
-    apiKey: process.env.FIREBASE_API_KEY || "AIzaSyBarterlyStandaloneMockKey",
-    authDomain: process.env.FIREBASE_AUTH_DOMAIN || "barterly-2026.firebaseapp.com",
-    projectId: process.env.FIREBASE_PROJECT_ID || "barterly-2026",
-    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || "barterly-2026.firebasestorage.app",
+    apiKey: process.env.FIREBASE_API_KEY || "AIzaSyBartexovaStandaloneMockKey",
+    authDomain: process.env.FIREBASE_AUTH_DOMAIN || "bartexova-2026.firebaseapp.com",
+    projectId: process.env.FIREBASE_PROJECT_ID || "bartexova-2026",
+    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || "bartexova-2026.firebasestorage.app",
     messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || "58112540224",
     appId: process.env.FIREBASE_APP_ID || "1:58112540224:web:983e53ecaa567487fbe9a5"
   };
@@ -203,7 +203,7 @@ function generateOtpHtmlTemplate(recipientName, otp) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>Barterly · Verify &amp; Explore</title>
+  <title>Bartexova · Verify &amp; Explore</title>
   <!--[if gte mso 9]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
   <style>
     /* RESET & BASE */
@@ -278,14 +278,14 @@ function generateOtpHtmlTemplate(recipientName, otp) {
               <tr>
                 <td style="background: linear-gradient(135deg, #00695c 0%, #009688 45%, #26a69a 100%); padding: 40px 32px 32px 32px; text-align: center; border-radius: 28px 28px 0 0;" class="dark-hero">
                   <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:700;letter-spacing:-0.3px;display:flex;align-items:center;justify-content:center;gap:6px;">
-                    <span style="display:inline-block;vertical-align:middle;">🔄</span> Barterly
+                    <span style="display:inline-block;vertical-align:middle;">🔄</span> Bartexova
                   </h1>
                   <p style="margin:8px 0 0 0;color:#d6f0ec;font-size:15px;font-weight:400;letter-spacing:0.2px;opacity:0.9;">
                     The Smart Peer-to-Peer Barter &amp; Exchange Platform
                   </p>
                   <!-- hero image placeholder -->
                   <div style="margin-top:20px;border-radius:16px;overflow:hidden;background:#004d40;padding:4px;">
-                    <img src="./barterly_community_banner.png" alt="Barterly community" style="width:100%;max-width:560px;height:auto;display:block;border-radius:14px;border:0;" class="feature-img">
+                    <img src="./bartexova_community_banner.png" alt="Bartexova community" style="width:100%;max-width:560px;height:auto;display:block;border-radius:14px;border:0;" class="feature-img">
                   </div>
                 </td>
               </tr>
@@ -302,7 +302,7 @@ function generateOtpHtmlTemplate(recipientName, otp) {
                     Hi <strong style="color:#0f172a;" class="dark-text">${recipientName}</strong>,
                   </p>
                   <p style="margin:0 0 20px 0;font-size:15px;line-height:1.6;color:#334155;" class="dark-muted">
-                    Use the One‑Time Password (OTP) below to complete your email verification on Barterly. This code guarantees secure access to your account and local trades.
+                    Use the One‑Time Password (OTP) below to complete your email verification on Bartexova. This code guarantees secure access to your account and local trades.
                   </p>
 
                   <!-- OTP CARD (individual boxes) -->
@@ -321,7 +321,7 @@ function generateOtpHtmlTemplate(recipientName, otp) {
                   <div style="background:#f0fdfa;border-left:5px solid #009688;padding:16px 18px;border-radius:14px;margin-bottom:28px;backdrop-filter:blur(8px);" class="dark-warning">
                     <p style="margin:0;font-size:13px;line-height:1.5;color:#115e59;display:flex;align-items:flex-start;gap:8px;">
                       <span style="font-size:18px;line-height:1.2;">🔒</span>
-                      <span><strong>Security Warning:</strong> Never share this OTP with anyone. Barterly support will never ask for your verification code or password over email, phone, or chat.</span>
+                      <span><strong>Security Warning:</strong> Never share this OTP with anyone. Bartexova support will never ask for your verification code or password over email, phone, or chat.</span>
                     </p>
                   </div>
 
@@ -338,7 +338,7 @@ function generateOtpHtmlTemplate(recipientName, otp) {
                 <td style="padding:12px 36px 20px 36px;" class="body-pad">
                   <hr style="border:none;border-top:2px solid #eef2f6;margin:0 0 24px 0;" class="dark-divider">
                   <h3 style="margin:0 0 16px 0;font-size:18px;font-weight:600;color:#0f172a;letter-spacing:-0.2px;" class="dark-text">
-                    🌟 Why Barterly?
+                    🌟 Why Bartexova?
                   </h3>
 
                   <!-- Feature 1 -->
@@ -390,7 +390,7 @@ function generateOtpHtmlTemplate(recipientName, otp) {
                             </td>
                             <td style="vertical-align:middle;">
                               <h4 style="margin:0 0 4px 0;font-size:16px;font-weight:600;color:#0f172a;" class="dark-text">Local &amp; global</h4>
-                              <p style="margin:0;font-size:14px;color:#475569;" class="dark-muted">Find trade partners nearby or expand your reach across the Barterly network.</p>
+                              <p style="margin:0;font-size:14px;color:#475569;" class="dark-muted">Find trade partners nearby or expand your reach across the Bartexova network.</p>
                             </td>
                           </tr>
                         </table>
@@ -415,17 +415,17 @@ function generateOtpHtmlTemplate(recipientName, otp) {
               <tr>
                 <td style="padding:24px 36px 28px 36px;background:#fafcfc;border-radius:0 0 28px 28px;" class="dark-footer footer-pad">
                   <p style="margin:0 0 8px 0;font-size:13px;color:#64748b;text-align:center;" class="dark-muted">
-                    Sent with ❤️ by <strong style="color:#0f172a;" class="dark-text">Barterly Inc.</strong> • Peer‑to‑Peer Barter Community
+                    Sent with ❤️ by <strong style="color:#0f172a;" class="dark-text">Bartexova Inc.</strong> • Peer‑to‑Peer Barter Community
                   </p>
                   <p style="margin:0;font-size:13px;text-align:center;">
-                    <a href="https://the-orion-gd.vercel.app" style="color:#009688;text-decoration:none;font-weight:500;border-bottom:1px dotted #b2dfdb;">Visit Barterly Support</a>
+                    <a href="https://the-orion-gd.vercel.app" style="color:#009688;text-decoration:none;font-weight:500;border-bottom:1px dotted #b2dfdb;">Visit Bartexova Support</a>
                   </p>
                   <p style="margin:12px 0 0 0;font-size:11px;color:#94a3b8;text-align:center;letter-spacing:0.2px;" class="dark-muted">
-                    © 2026 Barterly · All rights reserved.
+                    © 2026 Bartexova · All rights reserved.
                   </p>
                   <!-- footer image placeholder (tiny) -->
                   <div style="text-align:center;margin-top:14px;">
-                    <img src="https://placehold.co/120x24/009688/ffffff?text=Barterly+%E2%9C%94" alt="Barterly footer" style="max-width:120px;height:auto;border:0;display:inline-block;" class="feature-img">
+                    <img src="https://placehold.co/120x24/009688/ffffff?text=Bartexova+%E2%9C%94" alt="Bartexova footer" style="max-width:120px;height:auto;border:0;display:inline-block;" class="feature-img">
                   </div>
                 </td>
               </tr>
@@ -460,11 +460,11 @@ function generateOtpHtmlTemplate(recipientName, otp) {
  * Dispatch email via HTTP API (Resend or Brevo) or Nodemailer SMTP with diagnostic handling for cloud host port blocking (Render/AWS/etc.)
  */
 async function sendOtpEmailHelper(toEmail, recipientName, otp) {
-  const mailSubject = 'Your Barterly Verification OTP Code';
-  const mailText = `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is:\n\n    ${otp}\n\nThis code is valid for 10 minutes. Please do not share this code with anyone.\n\nIf you didn't request this code, please ignore this email or contact our support team.\n\nThanks,\nBarterly Team`;
+  const mailSubject = 'Your Bartexova Verification OTP Code';
+  const mailText = `Hi ${recipientName},\n\nYour One-Time Password (OTP) for verification is:\n\n    ${otp}\n\nThis code is valid for 10 minutes. Please do not share this code with anyone.\n\nIf you didn't request this code, please ignore this email or contact our support team.\n\nThanks,\nBartexova Team`;
   const mailHtml = generateOtpHtmlTemplate(recipientName, otp);
-  const fromEmail = process.env.SMTP_USER || 'no-reply@barterly.org';
-  const fromName = 'Barterly Team';
+  const fromEmail = process.env.SMTP_USER || 'no-reply@bartexova.org';
+  const fromName = 'Bartexova Team';
 
   // 1. Try Resend HTTP API (Port 443 - Immune to cloud SMTP firewall blocks)
   if (process.env.RESEND_API_KEY) {
@@ -484,13 +484,13 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
         })
       });
       if (res.ok) {
-        console.log(`[Barterly OTP] Rich HTML email delivered via Resend HTTP API to ${toEmail}`);
+        console.log(`[Bartexova OTP] Rich HTML email delivered via Resend HTTP API to ${toEmail}`);
         return;
       }
       const errData = await res.json().catch(() => ({}));
-      console.warn(`[Barterly OTP Warning] Resend API returned ${res.status}:`, errData);
+      console.warn(`[Bartexova OTP Warning] Resend API returned ${res.status}:`, errData);
     } catch (err) {
-      console.warn(`[Barterly OTP Warning] Resend API failed: ${err.message}`);
+      console.warn(`[Bartexova OTP Warning] Resend API failed: ${err.message}`);
     }
   }
 
@@ -512,13 +512,13 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
         })
       });
       if (res.ok) {
-        console.log(`[Barterly OTP] Rich HTML email delivered via Brevo HTTP API to ${toEmail}`);
+        console.log(`[Bartexova OTP] Rich HTML email delivered via Brevo HTTP API to ${toEmail}`);
         return;
       }
       const errData = await res.json().catch(() => ({}));
-      console.warn(`[Barterly OTP Warning] Brevo API returned ${res.status}:`, errData);
+      console.warn(`[Bartexova OTP Warning] Brevo API returned ${res.status}:`, errData);
     } catch (err) {
-      console.warn(`[Barterly OTP Warning] Brevo API failed: ${err.message}`);
+      console.warn(`[Bartexova OTP Warning] Brevo API failed: ${err.message}`);
     }
   }
 
@@ -542,13 +542,13 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
         })
       });
       if (res.ok || res.status === 202) {
-        console.log(`[Barterly OTP] Rich HTML email delivered via SendGrid HTTP API to ${toEmail}`);
+        console.log(`[Bartexova OTP] Rich HTML email delivered via SendGrid HTTP API to ${toEmail}`);
         return;
       }
       const errData = await res.json().catch(() => ({}));
-      console.warn(`[Barterly OTP Warning] SendGrid API returned ${res.status}:`, errData);
+      console.warn(`[Bartexova OTP Warning] SendGrid API returned ${res.status}:`, errData);
     } catch (err) {
-      console.warn(`[Barterly OTP Warning] SendGrid API failed: ${err.message}`);
+      console.warn(`[Bartexova OTP Warning] SendGrid API failed: ${err.message}`);
     }
   }
 
@@ -562,19 +562,19 @@ async function sendOtpEmailHelper(toEmail, recipientName, otp) {
         text: mailText,
         html: mailHtml
       });
-      console.log(`[Barterly OTP] Rich HTML email delivered via SMTP (${smtpHost}:${smtpPort}) to ${toEmail}`);
+      console.log(`[Bartexova OTP] Rich HTML email delivered via SMTP (${smtpHost}:${smtpPort}) to ${toEmail}`);
     } catch (error) {
-      console.error('[Barterly OTP Error] Error sending email via SMTP:', error.message);
+      console.error('[Bartexova OTP Error] Error sending email via SMTP:', error.message);
       if (error.code === 'ETIMEDOUT' || error.message.includes('timeout') || error.code === 'ESOCKET') {
         console.error(
-          `[Barterly OTP Diagnostic] Connection timeout on ${smtpHost}:${smtpPort}.\n` +
+          `[Bartexova OTP Diagnostic] Connection timeout on ${smtpHost}:${smtpPort}.\n` +
           `Notice: Cloud hosting platforms (like Render) block outbound SMTP ports 25, 465, and 587 to prevent spam.\n` +
           `Workaround: Set RESEND_API_KEY or BREVO_API_KEY in environment variables to send emails over HTTPS (Port 443), or use an unblocked HTTP email relay service.`
         );
       }
     }
   } else {
-    console.log(`[Barterly OTP] SMTP credentials not set. Dev console log active.`);
+    console.log(`[Bartexova OTP] SMTP credentials not set. Dev console log active.`);
   }
 }
 
@@ -590,7 +590,7 @@ fastify.post('/api/auth/send-email-otp', async (req, reply) => {
     return reply.status(400).send({ error: 'Valid email is required' });
   }
   if (isDisposableEmail(email)) {
-    return reply.status(400).send({ error: 'Disposable or temporary email domains are not allowed on Barterly.' });
+    return reply.status(400).send({ error: 'Disposable or temporary email domains are not allowed on Bartexova.' });
   }
 
   const otp = Math.floor(1000000 + Math.random() * 9000000).toString(); // 7 digit
@@ -609,12 +609,12 @@ fastify.post('/api/auth/send-email-otp', async (req, reply) => {
   );
 
   console.log(`\n========================================`);
-  console.log(`[Barterly OTP Dispatch] Target: ${email} | Code: ${otp}`);
+  console.log(`[Bartexova OTP Dispatch] Target: ${email} | Code: ${otp}`);
   console.log(`========================================\n`);
 
   // Send email asynchronously in background so HTTP response is instant & non-blocking
   sendOtpEmailHelper(email, recipientName, otp).catch((err) => {
-    console.error('[Barterly OTP Error] Unexpected error in sendOtpEmailHelper:', err.message);
+    console.error('[Bartexova OTP Error] Unexpected error in sendOtpEmailHelper:', err.message);
   });
 
   return { success: true, message: 'OTP sent successfully', devOtp: otp };
@@ -675,7 +675,7 @@ fastify.post('/api/auth/register', async (req, reply) => {
 
   const { email, password } = result.data;
   if (isDisposableEmail(email)) {
-    return reply.status(400).send({ error: 'Disposable or temporary email domains are not allowed on Barterly.' });
+    return reply.status(400).send({ error: 'Disposable or temporary email domains are not allowed on Bartexova.' });
   }
 
   const db = getDb();
@@ -845,7 +845,7 @@ fastify.post('/api/users/link-google', { preHandler: verifyAuthToken }, async (r
 
   if (googleEmail.trim().toLowerCase() !== userEmail.trim().toLowerCase()) {
     return reply.status(400).send({
-      error: `Google account email (${googleEmail}) does not match your Barterly account email (${userEmail}). Account emails must match so you can log in with Google in the future.`
+      error: `Google account email (${googleEmail}) does not match your Bartexova account email (${userEmail}). Account emails must match so you can log in with Google in the future.`
     });
   }
 
@@ -1537,12 +1537,12 @@ fastify.get('/api/sessions/:id/calendar-ics', async (req, reply) => {
 
   const dt = new Date(session.sessionDate || Date.now());
   const dtStr = dt.toISOString().replace(/-|:|\.\d+/g, '');
-  const title = `Barterly Trade: ${parentTrade?.offeredByMe || 'Skill Exchange'}`;
+  const title = `Bartexova Trade: ${parentTrade?.offeredByMe || 'Skill Exchange'}`;
 
   const icsContent = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Barterly Skill Trading Platform//EN',
+    'PRODID:-//Bartexova Skill Trading Platform//EN',
     'BEGIN:VEVENT',
     `SUMMARY:${title}`,
     `DESCRIPTION:Skill trade session between ${userA?.name || 'Party A'} and ${userB?.name || 'Party B'}`,
@@ -1554,7 +1554,7 @@ fastify.get('/api/sessions/:id/calendar-ics', async (req, reply) => {
   ].join('\r\n');
 
   reply.header('Content-Type', 'text/calendar');
-  reply.header('Content-Disposition', `attachment; filename=barterly-session-${sessionId}.ics`);
+  reply.header('Content-Disposition', `attachment; filename=bartexova-session-${sessionId}.ics`);
   return reply.send(icsContent);
 });
 
@@ -2644,7 +2644,7 @@ async function start() {
 
   try {
     await fastify.listen({ port: PORT, host: '0.0.0.0' });
-    console.log(`[Barterly Fastify Server] Running on port ${PORT} (http://localhost:${PORT})`);
+    console.log(`[Bartexova Fastify Server] Running on port ${PORT} (http://localhost:${PORT})`);
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

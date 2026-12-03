@@ -33,7 +33,7 @@ export function getSocket() {
         body: `Status changed to: ${tradeData.status.toUpperCase()}`,
         trade: tradeData
       });
-      showWebNotification('Barterly Trade Update', `Trade status: ${tradeData.status}`);
+      showWebNotification('Bartexova Trade Update', `Trade status: ${tradeData.status}`);
       state.fetchTrades();
     });
   }
@@ -43,7 +43,7 @@ export function getSocket() {
 export function reconnectSocket() {
   if (socket) {
     if (!socket.connected) {
-      console.log('[Barterly Socket] Reconnecting socket connection...');
+      console.log('[Bartexova Socket] Reconnecting socket connection...');
       socket.connect();
     }
   } else {

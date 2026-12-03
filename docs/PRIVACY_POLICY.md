@@ -1,8 +1,8 @@
-# Privacy Policy for Barterly
+# Privacy Policy for Bartexova
 
 **Last Updated: July 31, 2026**
 
-Welcome to **Barterly** (package: `com.barterly.app`). Your privacy is critically important to us. This Privacy Policy explains how we collect, use, store, and protect your personal information when you use our mobile application and services.
+Welcome to **Bartexova** (package: `com.Bartexova.app`). Your privacy is critically important to us. This Privacy Policy explains how we collect, use, store, and protect your personal information when you use our mobile application and services.
 
 ---
 
@@ -20,7 +20,7 @@ Welcome to **Barterly** (package: `com.barterly.app`). Your privacy is criticall
 
 ## 2. How We Use Your Information
 
-We use the collected information strictly for providing and improving the Barterly experience:
+We use the collected information strictly for providing and improving the Bartexova experience:
 - To facilitate skill bartering, trade discovery, and two-sided matching between community members.
 - To maintain and display user reputation scores, trade completion counts, and no-show rates.
 - To dispatch real-time push notifications regarding trade updates and session schedules.
@@ -32,7 +32,7 @@ We **do not** sell, rent, or trade your personal information to third parties or
 
 ## 3. Data Storage & Security
 
-- **Encryption in Transit**: All data exchanged between the Barterly app and our backend servers is transmitted securely using Industry-Standard HTTPS/TLS encryption.
+- **Encryption in Transit**: All data exchanged between the Bartexova app and our backend servers is transmitted securely using Industry-Standard HTTPS/TLS encryption.
 - **Secure Data Storage**: Profile data and trade session records are stored in secure MongoDB databases with strict access controls.
 - **Firebase Authentication**: User authentication is secured via Firebase Authentication protocol tokens.
 
@@ -57,4 +57,4 @@ You have full control over your personal data:
 
 If you have any questions, concerns, or requests regarding this Privacy Policy, please contact us at:
 - **Email**: `hello.theoriongd@gmail.com`
-- **Application Package**: `com.barterly.app`
+- **Application Package**: `com.Bartexova.app`

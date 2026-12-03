@@ -1,5 +1,5 @@
 /**
- * Barterly Adaptive Multi-Party Skill Barter Optimization and Settlement Engine
+ * Bartexova Adaptive Multi-Party Skill Barter Optimization and Settlement Engine
  * 
  * Unifies:
  * 1. Multi-Party Skill Exchange Graph Discovery (matchingEngine.js)

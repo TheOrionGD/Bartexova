@@ -19,10 +19,10 @@ export async function initFirebaseFromBackend() {
       app = initializeApp(config);
       auth = getAuth(app);
       isInitialized = true;
-      console.log('[Barterly Firebase] Initialized dynamically from backend secret config');
+      console.log('[Bartexova Firebase] Initialized dynamically from backend secret config');
     }
   } catch {
-    console.warn('[Barterly Firebase] Backend config fetch failed, using standalone fallback auth mode');
+    console.warn('[Bartexova Firebase] Backend config fetch failed, using standalone fallback auth mode');
   }
   return auth;
 }

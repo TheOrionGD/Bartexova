@@ -263,7 +263,7 @@ def create_patent_drawings_pptx():
         top_pos += 1.2
 
     # Save Presentation
-    output_path = r"o:\Team-Connify-APP\barterly\patent_assets\patent_drawings_figs_1_to_7.pptx"
+    output_path = r"o:\Team-Connify-APP\bartexova\patent_assets\patent_drawings_figs_1_to_7.pptx"
     prs.save(output_path)
     print(f"Patent drawings presentation created successfully at: {output_path}")
 

@@ -1,11 +1,11 @@
-# 🤝 Barterly — Direct Peer-to-Peer Skill Trading Platform
+# 🤝 Bartexova — Direct Peer-to-Peer Skill Trading Platform
 
-[![Repository](https://img.shields.io/badge/GitHub-TheOrionGD%2FBarterly-blue?style=flat-square&logo=github)](https://github.com/TheOrionGD/Barterly)
-[![Package](https://img.shields.io/badge/Android-com.barterly.app-emerald?style=flat-square&logo=android)](https://theoriongd.github.io/Barterly/public/release_landing.html)
+[![Repository](https://img.shields.io/badge/GitHub-TheOrionGD%2FBartexova-blue?style=flat-square&logo=github)](https://github.com/TheOrionGD/Bartexova)
+[![Package](https://img.shields.io/badge/Android-com.Bartexova.app-emerald?style=flat-square&logo=android)](https://theoriongd.github.io/Bartexova/public/release_landing.html)
 [![Release](https://img.shields.io/badge/Release-v2.0.0%20Stable-amber?style=flat-square)](android/app/release/app-release.apk)
 [![License](https://img.shields.io/badge/License-MIT-purple?style=flat-square)](PRIVACY_POLICY.md)
 
-**Barterly** is a mobile-first, comprehensive 3-Pathway skill empowerment platform. Members can exchange skills directly peer-to-peer, discover curated courses from online platforms like Coursera & HP LIFE, or learn through interactive AI storytelling tutor quests—without financial barriers.
+**Bartexova** is a mobile-first, comprehensive 3-Pathway skill empowerment platform. Members can exchange skills directly peer-to-peer, discover curated courses from online platforms like Coursera & HP LIFE, or learn through interactive AI storytelling tutor quests—without financial barriers.
 
 ---
 
@@ -41,7 +41,7 @@
 ## 📁 Repository Structure
 
 ```
-barterly/
+Bartexova/
 ├── android/                        # Android Studio Project & Gradle configuration
 │   └── app/release/app-release.apk  # Compiled Release APK (11.5 MB)
 ├── backend/                        # Fastify API Server & Database Schemas
@@ -59,7 +59,7 @@ barterly/
 │   ├── services/                   # API Client, Firebase Service, Notifications
 │   └── store/                      # Zustand Store (useStore.js)
 ├── PRIVACY_POLICY.md               # Official Privacy Policy Governance Document
-└── capacitor.config.json           # Capacitor Android Configuration (com.barterly.app)
+└── capacitor.config.json           # Capacitor Android Configuration (com.Bartexova.app)
 ```
 
 ---
@@ -111,19 +111,19 @@ npx cap open android
 The compiled production Android package is available directly in the repository:
 * **File Location:** [android/app/release/app-release.apk](android/app/release/app-release.apk)
 * **Public Web Link:** [public/release_landing.html](public/release_landing.html)
-* **Application Package:** `com.barterly.app` (11.5 MB)
+* **Application Package:** `com.Bartexova.app` (11.5 MB)
 
 ---
 
 ## 🛡️ Privacy & Data Governance
 
 * **Data Officer Email:** `hello.theoriongd@gmail.com`
-* **Application Package:** `com.barterly.app`
+* **Application Package:** `com.Bartexova.app`
 * **Privacy Guarantee:** All communication is encrypted via HTTPS/TLS in transit. We **never** sell or trade personal information to third-party ad networks. Full account deletion rights are provided upon request. Read our full policy in [PRIVACY_POLICY.md](PRIVACY_POLICY.md) or [public/privacy.html](public/privacy.html).
 
 ---
 
 ## 📄 License & GitHub Repository
 
-* **GitHub Repository:** [TheOrionGD/Barterly](https://github.com/TheOrionGD/Barterly)
+* **GitHub Repository:** [TheOrionGD/Bartexova](https://github.com/TheOrionGD/Bartexova)
 * **License:** MIT License

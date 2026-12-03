@@ -1,5 +1,5 @@
 /**
- * Barterly Multi-Party Heterogeneous Skill Exchange Cycle Discovery Engine
+ * Bartexova Multi-Party Heterogeneous Skill Exchange Cycle Discovery Engine
  * 
  * Executes general recursive Depth-First Search (DFS) to discover closed
  * circular trade loops of arbitrary length N (3 <= N <= N_max), constrained

@@ -1,5 +1,5 @@
 /**
- * Barterly Multi-Skill Synergy & Spatio-Temporal Bundle Optimization Engine
+ * Bartexova Multi-Skill Synergy & Spatio-Temporal Bundle Optimization Engine
  * 
  * Solves multi-skill trade bundle optimization using mathematical synergy vectors,
  * spatio-temporal schedule overlap distributions, and friction energy minimization:

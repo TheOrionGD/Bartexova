@@ -103,7 +103,7 @@ export default function ReviewModal() {
       if (includePublic) {
         alert(`🎉 Thank you! Your public endorsement & private feedback for ${partnerName} have been recorded!`);
       } else {
-        alert(`🔒 Private feedback submitted safely. Thank you for keeping Barterly reliable!`);
+        alert(`🔒 Private feedback submitted safely. Thank you for keeping Bartexova reliable!`);
       }
     } catch (err) {
       alert(err.message || 'Failed to submit feedback');
@@ -143,7 +143,7 @@ export default function ReviewModal() {
               <div>
                 <h3 className="font-headline font-bold text-base text-white leading-snug">Private Experience Audit</h3>
                 <p className="text-xs text-slate-300 font-body mt-0.5">
-                  Your answers are <strong>100% confidential</strong> and strictly visible to Barterly Safety Admins to improve matching quality.
+                  Your answers are <strong>100% confidential</strong> and strictly visible to Bartexova Safety Admins to improve matching quality.
                 </p>
               </div>
             </div>
@@ -242,7 +242,7 @@ export default function ReviewModal() {
               </label>
               <textarea
                 rows="2"
-                placeholder="Discreet notes for Barterly match quality admins..."
+                placeholder="Discreet notes for Bartexova match quality admins..."
                 value={privateNotes}
                 onChange={(e) => setPrivateNotes(e.target.value)}
                 className="w-full bg-slate-50 p-3 text-xs font-body border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900 focus:bg-white"

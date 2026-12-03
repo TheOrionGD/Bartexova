@@ -1,6 +1,6 @@
 {
-  "appId": "com.barterly.app",
-  "appName": "Barterly",
+  "appId": "com.bartexova.app",
+  "appName": "Bartexova",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
